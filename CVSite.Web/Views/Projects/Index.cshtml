@@ -1,0 +1,32 @@
+@model CVSite.Web.ViewModels.Projects.ProjectListViewModel
+@* G10: katalogen renderar ProjectSummaryDto-objekt. Länken för skapande visas för inloggade; Authorize på action är fortfarande det verkliga åtkomstskyddet. *@
+@{
+    ViewData["Title"] = "Projects";
+    var demo = ViewData["IsDemo"] is true ? "true" : null;
+}
+<div class="page-heading d-flex flex-wrap justify-content-between align-items-end gap-3">
+    <div>
+        <h1 class="page-title">Projects</h1>
+        <p class="page-description">Browse projects in the CV directory.</p>
+    </div>
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        <a class="btn btn-primary" asp-action="Create" asp-route-preview="@demo">Create project</a>
+    }
+</div>
+@if (Model.Projects.Count == 0)
+{
+    <div class="empty-state">
+        <h2>No projects available</h2>
+        <p>Projects will appear here when the directory is connected.</p>
+    </div>
+}
+else
+{
+    <div class="row g-3">
+        @foreach (var project in Model.Projects)
+        {
+            <div class="col-md-6 col-xl-4"><partial name="_ProjectCard" model="project" /></div>
+        }
+    </div>
+}

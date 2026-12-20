@@ -1,0 +1,20 @@
+@page
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize]
+@* VG3: Identitys standardnedladdning finns kvar. Länken till permanent kontoradering har ersatts med projektets separata avaktiveringssida. *@
+@{
+    ViewData["Title"] = "Personal data";
+    ViewData["ActivePage"] = "PersonalData";
+    Layout = "/Areas/Identity/Pages/Account/Manage/_Layout.cshtml";
+}
+<h3>@ViewData["Title"]</h3>
+<section class="content-panel editor-panel">
+    <p>You can download the personal data stored by your Identity account.</p>
+    <form method="post" asp-page="./DownloadPersonalData">
+        <button class="btn btn-outline-primary" type="submit">Download personal data</button>
+    </form>
+    <div class="form-actions">
+        <a class="btn btn-outline-danger" asp-area="" asp-controller="Account" asp-action="Deactivate">Deactivate account</a>
+    </div>
+    <p class="form-text mb-0 mt-2">Account deactivation is planned. Your account data will be retained.</p>
+</section>

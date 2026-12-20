@@ -1,0 +1,65 @@
+@* Gemensam layout för alla sidor och Identity. RenderBody visar aktuell vy; partials återanvänder navigation och statusmeddelanden. Lokala bibliotek ger responsivitet och formulärvalidering. *@
+@{
+    var demo = ViewData["IsDemo"] is true ? "true" : null;
+    var currentPage = ViewContext.RouteData.Values["controller"]?.ToString();
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - CVSite</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/CVSite.Web.styles.css" asp-append-version="true" />
+</head>
+<body>
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <header class="site-header">
+        <nav class="navbar navbar-expand-lg navbar-dark" aria-label="Main navigation">
+            <div class="container">
+                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index" asp-route-preview="@demo">CVSite</a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavigation"
+                        aria-controls="mainNavigation" aria-expanded="false" aria-label="Toggle navigation">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div id="mainNavigation" class="navbar-collapse collapse">
+                    <ul class="navbar-nav me-auto gap-lg-1">
+                        <li class="nav-item">
+                            <a class="nav-link @(currentPage == "Home" ? "active" : "")" aria-current="@(currentPage == "Home" ? "page" : null)"
+                               asp-area="" asp-controller="Home" asp-action="Index" asp-route-preview="@demo">Home</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link @(currentPage == "Projects" ? "active" : "")" aria-current="@(currentPage == "Projects" ? "page" : null)"
+                               asp-area="" asp-controller="Projects" asp-action="Index" asp-route-preview="@demo">Projects</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link @(currentPage == "Search" ? "active" : "")" aria-current="@(currentPage == "Search" ? "page" : null)"
+                               asp-area="" asp-controller="Search" asp-action="Index" asp-route-preview="@demo">Search</a>
+                        </li>
+                    </ul>
+                    <partial name="_LoginPartial" />
+                </div>
+            </div>
+        </nav>
+    </header>
+    <main id="main-content" class="container site-main" role="main">
+        @if (ViewData["SkeletonNotice"] is string notice)
+        {
+            <partial name="_StatusMessage" model="notice" />
+        }
+        @if (TempData["OperationStatus"] is string operationStatus)
+        {
+            <partial name="_StatusMessage" model="operationStatus" />
+        }
+        @RenderBody()
+    </main>
+    <footer class="site-footer">
+        <div class="container">CVSite · CV and project directory</div>
+    </footer>
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

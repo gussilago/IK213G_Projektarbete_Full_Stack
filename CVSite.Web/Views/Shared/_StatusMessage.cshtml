@@ -1,0 +1,20 @@
+@model string
+
+@* Gemensam vy för information och framtida TempData-status efter POST/Redirect. Textens prefix väljer Bootstrap-färg och roll för tillgänglighet. *@
+@if (!string.IsNullOrWhiteSpace(Model))
+{
+    var isError = Model.StartsWith("Error", StringComparison.OrdinalIgnoreCase);
+    var isSuccess = Model.StartsWith("Success:", StringComparison.OrdinalIgnoreCase);
+    var statusClass = "skeleton-notice";
+    if (isError)
+    {
+        statusClass = "alert-danger";
+    }
+    else if (isSuccess)
+    {
+        statusClass = "alert-success";
+    }
+    <div class="alert @statusClass" role="@(isError ? "alert" : "status")">
+        @Model
+    </div>
+}

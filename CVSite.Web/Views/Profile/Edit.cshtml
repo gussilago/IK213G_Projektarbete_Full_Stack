@@ -1,0 +1,192 @@
+@model CVSite.Web.ViewModels.Profile.ProfileEditViewModel
+@* G4: personformuläret och separata CV-sektioner använder samma ProfileEditViewModel. Skickade värden valideras i respektive POST, och Business ändrar endast den egna profilen. *@
+@{
+    ViewData["Title"] = "Edit profile";
+    var demo = ViewData["IsDemo"] is true ? "true" : null;
+    // Enkla initialer gör att profilen har en tydlig fallback när bild saknas.
+    var firstInitial = string.IsNullOrWhiteSpace(Model.FirstName) ? "" : Model.FirstName.Trim().Substring(0, 1).ToUpperInvariant();
+    var lastInitial = string.IsNullOrWhiteSpace(Model.LastName) ? "" : Model.LastName.Trim().Substring(0, 1).ToUpperInvariant();
+    var initials = firstInitial + lastInitial;
+}
+<div class="page-heading d-flex flex-wrap align-items-end justify-content-between gap-3">
+    <div>
+        <h1 class="page-title">Edit profile</h1>
+        <p class="page-description">Manage your personal information, CV entries and project memberships.</p>
+    </div>
+    <a class="btn btn-outline-secondary" asp-action="Mine" asp-route-preview="@demo">Back to my profile</a>
+</div>
+<div class="row g-4 mb-4">
+    <div class="col-lg-7">
+        <section class="content-panel h-100">
+            <h2>Personal information</h2>
+            <form asp-action="Edit" method="post">
+                <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+                <div class="row g-3 mb-3">
+                    <div class="col-sm-6">
+                        <label asp-for="FirstName" class="form-label"></label>
+                        <input asp-for="FirstName" class="form-control" autocomplete="given-name" />
+                        <span asp-validation-for="FirstName" class="text-danger"></span>
+                    </div>
+                    <div class="col-sm-6">
+                        <label asp-for="LastName" class="form-label"></label>
+                        <input asp-for="LastName" class="form-control" autocomplete="family-name" />
+                        <span asp-validation-for="LastName" class="text-danger"></span>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="Address" class="form-label"></label>
+                    <input asp-for="Address" class="form-control" autocomplete="street-address" />
+                    <span asp-validation-for="Address" class="text-danger"></span>
+                </div>
+                <div class="row g-3 mb-3">
+                    <div class="col-sm-6">
+                        <label asp-for="ContactEmail" class="form-label"></label>
+                        <input asp-for="ContactEmail" class="form-control" autocomplete="email" />
+                        <span asp-validation-for="ContactEmail" class="text-danger"></span>
+                    </div>
+                    <div class="col-sm-6">
+                        <label asp-for="PhoneNumber" class="form-label"></label>
+                        <input asp-for="PhoneNumber" class="form-control" autocomplete="tel" />
+                        <span asp-validation-for="PhoneNumber" class="text-danger"></span>
+                    </div>
+                </div>
+                <fieldset class="mb-4">
+                    <legend class="form-label">Profile visibility</legend>
+                    <div class="form-check">
+                        <input asp-for="IsPrivate" class="form-check-input" type="radio" value="false" id="VisibilityPublic" aria-describedby="PublicHelp" />
+                        <label class="form-check-label fw-semibold" for="VisibilityPublic">Public</label>
+                        <p class="form-text mb-2" id="PublicHelp">Visible to everyone.</p>
+                    </div>
+                    <div class="form-check">
+                        <input asp-for="IsPrivate" class="form-check-input" type="radio" value="true" id="VisibilityPrivate" aria-describedby="PrivateHelp" />
+                        <label class="form-check-label fw-semibold" for="VisibilityPrivate">Private</label>
+                        <p class="form-text mb-0" id="PrivateHelp">Visible only to logged-in users and excluded from the homepage.</p>
+                    </div>
+                    <span asp-validation-for="IsPrivate" class="text-danger"></span>
+                </fieldset>
+                @* TODO G4b: Aktivera Spara när egen profil kan valideras och uppdateras via IProfileService. *@
+                <button class="btn btn-primary" type="submit" disabled>Save changes</button>
+            </form>
+        </section>
+    </div>
+    <div class="col-lg-5">
+        <section class="content-panel mb-4">
+            <h2>Profile picture</h2>
+            <div class="d-flex align-items-center gap-3 mb-3">
+                @if (Model.HasProfileImage && Model.ProfileId.HasValue)
+                {
+                    <img class="profile-avatar profile-avatar-lg profile-photo" src="@Url.Action("Image", "Profile", new { id = Model.ProfileId })" alt="Current profile picture" />
+                }
+                else
+                {
+                    <div class="profile-avatar profile-avatar-lg" aria-hidden="true">@(initials.Length > 0 ? initials : "CV")</div>
+                    <span class="text-muted">No picture available</span>
+                }
+            </div>
+            <a class="btn btn-outline-primary" asp-action="EditImage" asp-route-preview="@demo">Upload or replace picture</a>
+        </section>
+        <section class="content-panel">
+            <h2>Account management</h2>
+            <div class="d-flex flex-wrap gap-2">
+                <a class="btn btn-outline-primary" asp-area="Identity" asp-page="/Account/Manage/ChangePassword">Change password</a>
+                <a class="btn btn-outline-danger" asp-area="" asp-controller="Account" asp-action="Deactivate">Deactivate account</a>
+            </div>
+        </section>
+    </div>
+</div>
+<div class="row g-4">
+    <div class="col-lg-6">
+        <section class="content-panel h-100">
+            <div class="section-heading">
+                <h2>Skills</h2>
+                <a class="btn btn-outline-primary btn-sm" asp-action="AddSkill" asp-route-preview="@demo">Add skill</a>
+            </div>
+            @if (Model.Skills.Count == 0)
+            {
+                <p class="text-muted mb-0">No skills available.</p>
+            }
+            @foreach (var item in Model.Skills)
+            {
+                <div class="record-row">
+                    <span class="fw-semibold">@item.Name</span>
+                    <div class="record-actions">
+                        <a class="btn btn-outline-secondary btn-sm" asp-action="EditSkill" asp-route-id="@item.Id" asp-route-preview="@demo">Edit</a>
+                        <form asp-action="RemoveSkill" asp-route-id="@item.Id" method="post">
+                            <button class="btn btn-outline-danger btn-sm" type="submit" disabled>Remove</button>
+                        </form>
+                    </div>
+                </div>
+            }
+        </section>
+    </div>
+    <div class="col-lg-6">
+        <section class="content-panel h-100">
+            <div class="section-heading">
+                <h2>Education</h2>
+                <a class="btn btn-outline-primary btn-sm" asp-action="AddEducation" asp-route-preview="@demo">Add education</a>
+            </div>
+            @if (Model.Education.Count == 0)
+            {
+                <p class="text-muted mb-0">No education available.</p>
+            }
+            @foreach (var item in Model.Education)
+            {
+                <div class="record-row">
+                    <div><strong>@item.Qualification</strong><p class="text-muted small mb-0">@item.Institution</p></div>
+                    <div class="record-actions">
+                        <a class="btn btn-outline-secondary btn-sm" asp-action="EditEducation" asp-route-id="@item.Id" asp-route-preview="@demo">Edit</a>
+                        <form asp-action="RemoveEducation" asp-route-id="@item.Id" method="post">
+                            <button class="btn btn-outline-danger btn-sm" type="submit" disabled>Remove</button>
+                        </form>
+                    </div>
+                </div>
+            }
+        </section>
+    </div>
+    <div class="col-lg-6">
+        <section class="content-panel h-100">
+            <div class="section-heading">
+                <h2>Experience</h2>
+                <a class="btn btn-outline-primary btn-sm" asp-action="AddExperience" asp-route-preview="@demo">Add experience</a>
+            </div>
+            @if (Model.Experiences.Count == 0)
+            {
+                <p class="text-muted mb-0">No experience available.</p>
+            }
+            @foreach (var item in Model.Experiences)
+            {
+                <div class="record-row">
+                    <div><strong>@item.Position</strong><p class="text-muted small mb-0">@item.Employer</p></div>
+                    <div class="record-actions">
+                        <a class="btn btn-outline-secondary btn-sm" asp-action="EditExperience" asp-route-id="@item.Id" asp-route-preview="@demo">Edit</a>
+                        <form asp-action="RemoveExperience" asp-route-id="@item.Id" method="post">
+                            <button class="btn btn-outline-danger btn-sm" type="submit" disabled>Remove</button>
+                        </form>
+                    </div>
+                </div>
+            }
+        </section>
+    </div>
+    <div class="col-lg-6">
+        <section class="content-panel h-100">
+            <div class="section-heading">
+                <h2>Project memberships</h2>
+                <a class="btn btn-outline-primary btn-sm" asp-action="Memberships" asp-route-preview="@demo">Select projects</a>
+            </div>
+            @if (Model.Projects.Count == 0)
+            {
+                <p class="text-muted mb-0">No memberships available.</p>
+            }
+            @foreach (var project in Model.Projects)
+            {
+                <div class="record-row">
+                    <a asp-controller="Projects" asp-action="Details" asp-route-id="@project.Id" asp-route-preview="@demo">@project.Title</a>
+                </div>
+            }
+        </section>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

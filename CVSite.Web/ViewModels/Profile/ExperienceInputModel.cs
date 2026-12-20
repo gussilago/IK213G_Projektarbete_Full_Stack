@@ -1,0 +1,34 @@
+using System.ComponentModel.DataAnnotations;
+
+namespace CVSite.Web.ViewModels.Profile;
+
+// Web: formulär för tillägg och ändring av erfarenhet. Valfritt Id återanvänder editorvyn. Data Annotations och datumkontroll måste passera före Business-anrop.
+public class ExperienceInputModel : IValidatableObject
+{
+    [Range(1, int.MaxValue)]
+    public int? Id { get; set; }
+
+    [Required, StringLength(200)]
+    public string Employer { get; set; } = string.Empty;
+
+    [Required, StringLength(200)]
+    public string Position { get; set; } = string.Empty;
+
+    [StringLength(2000)]
+    public string? Description { get; set; }
+
+    [DataType(DataType.Date)]
+    public DateTime? StartDate { get; set; }
+
+    [DataType(DataType.Date)]
+    public DateTime? EndDate { get; set; }
+
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+    {
+        // Slutdatum får vara tomt vid pågående erfarenhet. Om båda datum anges måste slutdatum vara samma dag eller senare.
+        if (StartDate.HasValue && EndDate.HasValue && EndDate.Value < StartDate.Value)
+        {
+            yield return new ValidationResult("The end date cannot be before the start date.", new[] { nameof(EndDate) });
+        }
+    }
+}

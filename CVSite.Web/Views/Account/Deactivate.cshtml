@@ -1,0 +1,28 @@
+@model CVSite.Web.ViewModels.Account.DeactivateAccountViewModel
+@* VG3: bekräftelsen av avaktivering sker i ett skyddat POST-formulär. Kontot ska bevaras vid framtida avaktivering. TODO: Aktivera knappen när IAccountService-flödet är färdigt. *@
+@{
+    ViewData["Title"] = "Deactivate account";
+}
+<div class="page-heading">
+    <h1 class="page-title">Deactivate account</h1>
+</div>
+<section class="content-panel editor-panel danger-panel">
+    <h2>Confirm deactivation</h2>
+    <p>Deactivating your account will make your CV unavailable to other users and prevent you from signing in. Your account and profile data will be retained.</p>
+    <p class="text-danger fw-semibold">This is a significant account change.</p>
+    <form asp-action="Deactivate" method="post">
+        <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+        <div class="form-check mb-4">
+            <input asp-for="IsConfirmed" class="form-check-input" required />
+            <label asp-for="IsConfirmed" class="form-check-label">I understand and want to deactivate my account.</label>
+            <span asp-validation-for="IsConfirmed" class="d-block text-danger"></span>
+        </div>
+        <div class="form-actions">
+            <button type="submit" class="btn btn-danger" disabled>Deactivate account</button>
+            <a class="btn btn-outline-secondary" asp-controller="Profile" asp-action="Edit">Cancel</a>
+        </div>
+    </form>
+</section>
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

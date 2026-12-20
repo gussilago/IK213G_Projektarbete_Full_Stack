@@ -1,0 +1,18 @@
+@model ProfileSummaryDto
+@* Gemensamt profilkort för startsida, sökresultat och projektdeltagare. Business måste filtrera bort otillåtna profiler före rendering; kortet gör ingen databasfråga. *@
+@{
+    var demo = ViewData["IsDemo"] is true ? "true" : null;
+    // Enkla initialer gör att profilen har en tydlig fallback när bild saknas.
+    var firstInitial = string.IsNullOrWhiteSpace(Model.FirstName) ? "" : Model.FirstName.Trim().Substring(0, 1).ToUpperInvariant();
+    var lastInitial = string.IsNullOrWhiteSpace(Model.LastName) ? "" : Model.LastName.Trim().Substring(0, 1).ToUpperInvariant();
+    var initials = firstInitial + lastInitial;
+}
+<article class="directory-card h-100">
+    <div class="d-flex align-items-center gap-3">
+        <div class="profile-avatar" aria-hidden="true">@(initials.Length > 0 ? initials : "CV")</div>
+        <div class="min-width-0">
+            <h3 class="card-title">@Model.FirstName @Model.LastName</h3>
+        </div>
+    </div>
+    <a class="card-link mt-3" asp-controller="Profile" asp-action="Details" asp-route-id="@Model.Id" asp-route-preview="@demo">View CV <span aria-hidden="true">→</span></a>
+</article>

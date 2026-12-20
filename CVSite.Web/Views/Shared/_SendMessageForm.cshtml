@@ -1,0 +1,28 @@
+@model SendMessageInputModel
+
+@* G11: det anonyma namnfältet visas bara för en anonym besökare. Inloggad avsändare bestäms på servern och mottagar-ID kontrolleras före framtida sparande. *@
+<p class="text-muted">Message sending is not available yet.</p>
+<form asp-controller="Messages" asp-action="Send" method="post">
+    <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+    <input asp-for="RecipientProfileId" type="hidden" />
+    @if (User.Identity?.IsAuthenticated != true)
+    {
+        <div class="mb-3">
+            <label asp-for="AnonymousSenderName" class="form-label">Your name</label>
+            <input asp-for="AnonymousSenderName" class="form-control" autocomplete="name" required />
+            <span asp-validation-for="AnonymousSenderName" class="text-danger"></span>
+        </div>
+    }
+    else
+    {
+        <p class="small text-muted">Your signed-in account will identify you as the sender.</p>
+    }
+    <div class="mb-3">
+        <label asp-for="Content" class="form-label">Message</label>
+        <textarea asp-for="Content" class="form-control" rows="5"></textarea>
+        <span asp-validation-for="Content" class="text-danger"></span>
+    </div>
+    <button class="btn btn-primary" type="submit" disabled>Send message</button>
+</form>
+@* TODO G11: Visa den inloggade avsändarens faktiska för- och efternamn från serverns aktiva profil i formuläret.
+   Validera anonymt namn på max 100 tecken och mottagarens åtkomst i Business. Skicka inte ett redigerbart namn för en inloggad avsändare. *@

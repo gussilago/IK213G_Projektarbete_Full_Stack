@@ -1,0 +1,45 @@
+@model ErrorViewModel
+@* HomeController tilldelar en HTTP-status och ett spårnings-ID. Visa ett begripligt meddelande för olika fel och lämna undantagsdetaljer till loggning. *@
+@{
+    ViewData["Title"] = "Error";
+    string heading;
+    string description;
+
+    // Välj rubrik och beskrivning tillsammans, så att samma HTTP-status hanteras på ett ställe.
+    switch (Model.StatusCode)
+    {
+        case 400:
+            heading = "Invalid request";
+            description = "The request could not be accepted. Check your input and try again.";
+            break;
+        case 401:
+            heading = "Sign in required";
+            description = "Please sign in to access this page.";
+            break;
+        case 403:
+            heading = "Access denied";
+            description = "You do not have permission to access this resource.";
+            break;
+        case 404:
+            heading = "Page not found";
+            description = "The requested page or resource could not be found.";
+            break;
+        case 413:
+            heading = "Request too large";
+            description = "The submitted request exceeds the permitted size.";
+            break;
+        default:
+            heading = "Something went wrong";
+            description = "We could not process your request. Please try again later.";
+            break;
+    }
+}
+<section class="content-panel editor-panel">
+    <h1 class="page-title">@heading</h1>
+    <p>@description</p>
+    @if (Model.ShowRequestId)
+    {
+        <p class="small text-muted text-break">Request ID <code>@Model.RequestId</code></p>
+    }
+    <a class="btn btn-outline-primary" asp-area="" asp-controller="Home" asp-action="Index">Go to home</a>
+</section>

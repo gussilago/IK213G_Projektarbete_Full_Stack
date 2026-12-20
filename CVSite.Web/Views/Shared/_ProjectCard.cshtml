@@ -1,0 +1,14 @@
+@model ProjectSummaryDto
+@* Gemensamt kort för projektöversikt på startsida, katalog och CV. Titel, datum och beskrivning kommer från ProjectSummaryDto. *@
+@{
+    var demo = ViewData["IsDemo"] is true ? "true" : null;
+}
+<article class="directory-card h-100">
+    @if (Model.CreatedAtUtc != default)
+    {
+        <p class="card-meta">Created <time datetime="@Model.CreatedAtUtc.ToString("yyyy-MM-dd")">@Model.CreatedAtUtc.ToString("d MMM yyyy")</time></p>
+    }
+    <h3 class="card-title">@Model.Title</h3>
+    <p class="card-description">@(string.IsNullOrWhiteSpace(Model.Description) ? "No description available." : Model.Description)</p>
+    <a class="card-link mt-auto" asp-controller="Projects" asp-action="Details" asp-route-id="@Model.Id" asp-route-preview="@demo">View project <span aria-hidden="true">→</span></a>
+</article>

@@ -1,0 +1,34 @@
+@model DeleteMessageViewModel
+@* VG4: separat bekräftelsevy utan JavaScript-dialog. Användaren får förhandsgranska avsedd post; det dolda ID:t måste kontrolleras mot mottagaren igen i Business vid POST. *@
+@{
+    ViewData["Title"] = "Delete message";
+    var demo = ViewData["IsDemo"] is true ? "true" : null;
+}
+<div class="page-heading">
+    <h1 class="page-title">Delete message</h1>
+</div>
+<section class="content-panel editor-panel danger-panel">
+    <h2>Confirm deletion</h2>
+    <p>Deleting a received message will remove it from your inbox. This action cannot be undone.</p>
+    @if (Model.Message != null)
+    {
+        <div class="message-preview mb-4">
+            <p class="fw-semibold mb-1">From @Model.Message.SenderName</p>
+            <p class="card-meta"><time datetime="@Model.Message.SentAtUtc.ToString("O")">@Model.Message.SentAtUtc.ToString("d MMM yyyy, HH:mm") UTC</time></p>
+            <p class="preserve-lines mb-0">@Model.Message.Content</p>
+        </div>
+    }
+    else
+    {
+        <p class="text-muted">No message loaded for this confirmation.</p>
+    }
+    <form asp-action="Delete" method="post">
+        <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+        <input type="hidden" name="id" value="@Model.MessageId" />
+        <div class="form-actions">
+            <button class="btn btn-danger" type="submit" disabled>Confirm deletion</button>
+            <a class="btn btn-outline-secondary" asp-action="Inbox" asp-route-preview="@demo">Cancel</a>
+        </div>
+    </form>
+    @* TODO: Kontrollera mottagarens ägarskap i Business före borttagning. *@
+</section>

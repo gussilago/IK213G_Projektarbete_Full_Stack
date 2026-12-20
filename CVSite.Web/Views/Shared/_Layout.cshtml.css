@@ -1,0 +1,28 @@
+/* Layoutens egen CSS gäller gemensam navigering och footer. Övriga komponenter formges i wwwroot/css/site.css. */
+.site-header {
+    background-color: #18243A;
+    border-bottom: 1px solid #253650;
+}
+
+.navbar-brand {
+    font-size: 1.35rem;
+    font-weight: 700;
+    letter-spacing: -0.035em;
+    margin-right: 1.75rem;
+}
+
+.navbar .nav-link {
+    color: #e1e7f2;
+}
+
+.navbar .nav-link.active {
+    color: #fff;
+    font-weight: 600;
+}
+
+.site-footer {
+    border-top: 1px solid #dce2eb;
+    color: #536179;
+    padding: 1.15rem 0;
+    font-size: .875rem;
+}

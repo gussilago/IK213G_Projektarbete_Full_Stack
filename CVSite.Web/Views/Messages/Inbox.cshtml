@@ -1,0 +1,45 @@
+@model InboxViewModel
+@* G13/G14/VG4: tjänsten ska leverera enbart aktuell mottagares meddelanden. ReadAtUtc avgör lässtatus. Markera som läst skickas som POST och Delete visar bekräftelse inför eventuell borttagning. *@
+@{
+    ViewData["Title"] = "Messages";
+    var demo = ViewData["IsDemo"] is true ? "true" : null;
+}
+<div class="page-heading">
+    <h1 class="page-title">Messages</h1>
+    <p class="page-description">Your received messages.</p>
+</div>
+@if (Model.Messages.Count == 0)
+{
+    <div class="empty-state">
+        <h2>No messages available</h2>
+        <p>Received messages will appear in your inbox when it is connected.</p>
+    </div>
+}
+else
+{
+    <div class="d-grid gap-3">
+        @foreach (var message in Model.Messages)
+        {
+            var isUnread = message.ReadAtUtc == null;
+            <article class="content-panel message-panel @(isUnread ? "message-unread" : "")">
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                    <div class="d-flex flex-wrap align-items-center gap-2">
+                        <h2 class="h5 mb-0">@message.SenderName</h2>
+                        <span class="badge @(isUnread ? "status-unread" : "text-bg-light border")">@(isUnread ? "Unread" : "Read")</span>
+                    </div>
+                    <time class="card-meta mb-0" datetime="@message.SentAtUtc.ToString("O")">@message.SentAtUtc.ToString("d MMM yyyy, HH:mm") UTC</time>
+                </div>
+                <p class="preserve-lines my-3">@message.Content</p>
+                <div class="record-actions">
+                    @if (isUnread)
+                    {
+                        <form asp-action="MarkAsRead" asp-route-id="@message.Id" method="post">
+                            <button class="btn btn-outline-primary btn-sm" type="submit" disabled>Mark as read</button>
+                        </form>
+                    }
+                    <a class="btn btn-outline-danger btn-sm" asp-action="Delete" asp-route-id="@message.Id" asp-route-preview="@demo">Delete</a>
+                </div>
+            </article>
+        }
+    </div>
+}

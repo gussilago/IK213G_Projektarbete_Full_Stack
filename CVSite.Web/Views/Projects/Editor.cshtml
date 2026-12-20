@@ -1,0 +1,32 @@
+@model CVSite.Web.ViewModels.Projects.ProjectInputModel
+@* G8/G9: editorn återanvänds av Create och Edit genom FormAction. Id anger projektet vid redigering men utgör ingen behörighet. TODO: Aktivera Spara efter tjänstens skaparkontroll och sparande. *@
+@{
+    var demo = ViewData["IsDemo"] is true ? "true" : null;
+    var formAction = ViewData["FormAction"] as string;
+}
+<div class="page-heading">
+    <h1 class="page-title">@ViewData["Title"]</h1>
+</div>
+<section class="content-panel editor-panel">
+    <form asp-action="@formAction" method="post">
+        <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+        <input asp-for="Id" type="hidden" />
+        <div class="mb-3">
+            <label asp-for="Title" class="form-label"></label>
+            <input asp-for="Title" class="form-control" />
+            <span asp-validation-for="Title" class="text-danger"></span>
+        </div>
+        <div class="mb-4">
+            <label asp-for="Description" class="form-label"></label>
+            <textarea asp-for="Description" class="form-control" rows="7"></textarea>
+            <span asp-validation-for="Description" class="text-danger"></span>
+        </div>
+        <div class="form-actions">
+            <button class="btn btn-primary" type="submit" disabled>Save</button>
+            <a class="btn btn-outline-secondary" asp-action="Index" asp-route-preview="@demo">Cancel</a>
+        </div>
+    </form>
+</section>
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -1,0 +1,511 @@
+/* Gemensamma färger och avstånd gör att sidornas Bootstrap-komponenter får samma visuella grund. */
+:root {
+    --site-navy: #18243A;
+    --site-blue: #3566C8;
+    --site-background: #F4F6F9;
+    --site-card: #FFFFFF;
+    --site-text: #263244;
+    --site-muted: #536179;
+    --site-border: #DCE2EB;
+    --bs-body-bg: var(--site-background);
+    --bs-body-color: var(--site-text);
+    --bs-link-color: #3566C8;
+    --bs-link-hover-color: #254A96;
+}
+
+html {
+    font-size: 16px;
+}
+
+/* Sidans flex-layout placerar huvudinnehållet mellan header och footer även på korta sidor. */
+body {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: var(--site-background);
+    color: var(--site-text);
+    line-height: 1.6;
+}
+
+.site-main {
+    flex: 1;
+    max-width: 1160px;
+    padding-top: 2rem;
+    padding-bottom: 3rem;
+}
+
+header .container, footer .container {
+    max-width: 1160px;
+}
+
+h1, h2, h3 {
+    color: var(--site-navy);
+    font-weight: 650;
+    line-height: 1.25;
+}
+
+h2 {
+    font-size: 1.25rem;
+    margin-bottom: 1rem;
+}
+
+h3 {
+    font-size: 1.05rem;
+}
+
+.page-heading {
+    margin-bottom: 1.75rem;
+}
+
+.page-title, .site-main > h1 {
+    font-size: clamp(1.7rem, 3.5vw, 2.2rem);
+    letter-spacing: -.025em;
+    margin-bottom: .35rem;
+}
+
+.page-description, .text-muted {
+    color: var(--site-muted) !important;
+}
+
+.page-description {
+    margin-bottom: 0;
+    max-width: 65ch;
+}
+
+.section-heading {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: .75rem;
+    margin-bottom: 1rem;
+}
+
+.section-heading h2 {
+    margin-bottom: 0;
+}
+
+/* Återanvänd samma visuella kort för innehåll, katalog och tomlägen. */
+.content-panel, .directory-card, .empty-state {
+    background: var(--site-card);
+    border: 1px solid var(--site-border);
+    border-radius: .65rem;
+    padding: 1.5rem;
+}
+
+.directory-card {
+    display: flex;
+    flex-direction: column;
+    gap: .25rem;
+    padding: 1.25rem;
+}
+
+.card-title {
+    margin-bottom: .25rem;
+    font-size: 1.12rem;
+    overflow-wrap: anywhere;
+}
+
+.card-meta {
+    color: var(--site-muted);
+    font-size: .875rem;
+    margin-bottom: .5rem;
+}
+
+.card-description {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    margin-bottom: 1rem;
+    overflow-wrap: anywhere;
+}
+
+.card-link {
+    align-self: flex-start;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.card-link:hover {
+    text-decoration: underline;
+}
+
+.empty-state {
+    padding: 2rem 1.5rem;
+    text-align: center;
+}
+
+.empty-state h2, .empty-state h3 {
+    font-size: 1.12rem;
+    margin-bottom: .4rem;
+}
+
+.empty-state p {
+    color: var(--site-muted);
+    margin-bottom: 0;
+}
+
+.skeleton-notice {
+    background: #eaf0fa;
+    border: 1px solid #c9d8ee;
+    color: #233d68;
+    border-radius: .5rem;
+    font-size: .9rem;
+}
+
+/* Profilens fallback visar initialer, medan profile-photo beskär en faktisk bild. */
+.profile-avatar {
+    display: grid;
+    place-items: center;
+    width: 3.25rem;
+    height: 3.25rem;
+    border-radius: 50%;
+    background: #e5ecf9;
+    color: #254a96;
+    font-weight: 650;
+    flex: 0 0 auto;
+    font-size: 1.1rem;
+}
+
+.profile-avatar-lg {
+    width: 5.25rem;
+    height: 5.25rem;
+    font-size: 1.65rem;
+}
+
+.profile-photo {
+    object-fit: cover;
+}
+
+.profile-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 1.25rem;
+}
+
+.profile-actions {
+    display: grid;
+    gap: .65rem;
+    min-width: 12rem;
+}
+
+.contact-list {
+    display: grid;
+    gap: .5rem;
+}
+
+.contact-list dt {
+    font-size: .8rem;
+    font-weight: 600;
+    color: var(--site-muted);
+}
+
+.contact-list dd {
+    margin-bottom: 0;
+    overflow-wrap: anywhere;
+}
+
+.skill-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .55rem;
+}
+
+.skill-chip {
+    background: #edf2fb;
+    color: #254a96;
+    border: 1px solid #d5e0f1;
+    border-radius: .35rem;
+    padding: .3rem .65rem;
+    font-size: .875rem;
+    font-weight: 500;
+}
+
+.record-entry + .record-entry {
+    border-top: 1px solid var(--site-border);
+    margin-top: 1rem;
+    padding-top: 1rem;
+}
+
+.record-entry h3 {
+    margin-bottom: .3rem;
+}
+
+.record-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+    border-top: 1px solid var(--site-border);
+    padding: .85rem 0;
+}
+
+.record-row:last-child {
+    padding-bottom: 0;
+}
+
+.record-actions, .form-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .6rem;
+}
+
+.form-actions {
+    border-top: 1px solid var(--site-border);
+    padding-top: 1.25rem;
+    margin-top: 1.25rem;
+}
+
+.editor-panel {
+    max-width: 720px;
+}
+
+.auth-heading, .auth-panel {
+    max-width: 540px;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+.auth-panel {
+    padding: 1.75rem;
+}
+
+/* Gemensam formulärpresentation, inklusive Bootstrap och MVC:s valideringsklasser. */
+.form-label, .form-check-label {
+    color: var(--site-text);
+}
+
+.form-label, legend.form-label {
+    font-size: .95rem;
+    font-weight: 600;
+}
+
+.form-control, .form-select {
+    background-color: #fff;
+    border-color: #bfc9d8;
+    min-height: 2.75rem;
+}
+
+.form-control:focus, .form-select:focus {
+    border-color: var(--site-blue);
+    background-color: #fff;
+    box-shadow: 0 0 0 .2rem rgba(53, 102, 200, .22);
+}
+
+.form-text {
+    color: var(--site-muted);
+}
+
+.field-validation-error {
+    display: block;
+    font-size: .875rem;
+    margin-top: .25rem;
+}
+
+.input-validation-error {
+    border-color: #b4232e;
+}
+
+.validation-summary-errors {
+    background: #fff5f5;
+    border: 1px solid #e8bbbb;
+    padding: .75rem 1rem;
+    border-radius: .4rem;
+    margin-bottom: 1rem;
+}
+
+.validation-summary-errors ul {
+    margin-bottom: 0;
+}
+
+.form-check-input:checked {
+    background-color: var(--site-blue);
+    border-color: var(--site-blue);
+}
+
+.btn {
+    font-weight: 550;
+    border-radius: .4rem;
+}
+
+.btn-primary {
+    --bs-btn-color: #fff;
+    --bs-btn-bg: #3566C8;
+    --bs-btn-border-color: #3566C8;
+    --bs-btn-hover-bg: #254A96;
+    --bs-btn-hover-border-color: #254A96;
+    --bs-btn-active-bg: #254A96;
+    --bs-btn-active-border-color: #254A96;
+}
+
+.btn-outline-primary {
+    --bs-btn-color: #254A96;
+    --bs-btn-border-color: #3566C8;
+    --bs-btn-hover-bg: #3566C8;
+    --bs-btn-hover-border-color: #3566C8;
+}
+
+.btn:disabled {
+    opacity: 1;
+    color: #536179;
+    background-color: #edf0f5;
+    border-color: #ccd4e0;
+}
+
+.btn-danger:disabled, .btn-outline-danger:disabled {
+    color: #982631;
+    background: #faebed;
+    border-color: #ebc8ce;
+}
+
+/* Tydlig fokusmarkering och skip-link stödjer tangentbordsnavigering. */
+:focus-visible {
+    outline: 3px solid #3566C8;
+    outline-offset: 3px;
+}
+
+.site-header :focus-visible {
+    outline-color: #a7c3ff;
+}
+
+.skip-link {
+    position: absolute;
+    top: .5rem;
+    left: .5rem;
+    z-index: 20;
+    background: #fff;
+    padding: .75rem;
+    border-radius: .4rem;
+    transform: translateY(-150%);
+}
+
+.skip-link:focus {
+    transform: none;
+}
+
+.membership-option {
+    padding: 1rem;
+    border: 1px solid var(--site-border);
+    border-radius: .45rem;
+    margin-bottom: .75rem;
+}
+
+.membership-option p {
+    margin-left: 1.5rem;
+}
+
+.search-submit {
+    margin-top: 2.05rem;
+}
+
+/* Lässtatus hämtas från modellen; CSS ger olästa meddelanden en visuell markering. */
+.message-unread {
+    border-left: 4px solid var(--site-blue);
+}
+
+.status-unread {
+    background: #e5ecf9;
+    color: #254a96;
+}
+
+.unread-placeholder {
+    color: #18243A;
+    background: #e1e7f2;
+}
+
+.message-preview {
+    padding: 1rem;
+    border-radius: .45rem;
+    border: 1px solid var(--site-border);
+    background: var(--site-background);
+}
+
+.danger-panel {
+    border-top: 4px solid #b4232e;
+}
+
+.preserve-lines {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.min-width-0 {
+    min-width: 0;
+}
+
+/* Identitys standardformulär delar samma kortlayout. */
+#account, #change-password-form {
+    background: #fff;
+    border: 1px solid var(--site-border);
+    padding: 1.5rem;
+    border-radius: .65rem;
+}
+
+/* Dölj standard-UI:s information och e-postlänkar för tjänster som inte är konfigurerade i CVSite.
+   TODO: Om externa providers eller e-poståterställning införs, visa deras kontroller igen. */
+.site-main:has(#account) > h1 {
+    max-width: 540px;
+    margin: 0 auto 1.75rem;
+}
+
+.site-main:has(#account) > .row {
+    justify-content: center;
+}
+
+.site-main:has(#account) > .row > .col-lg-6 {
+    flex: none;
+    width: 100%;
+    max-width: 564px;
+}
+
+.site-main:has(#account) > .row > .col-lg-4,
+#account p:has(> #forgot-password),
+#account p:has(> #resend-confirmation) {
+    display: none;
+}
+
+#account > div:last-of-type p {
+    margin: 1rem 0 0;
+    text-align: center;
+    font-size: .9rem;
+}
+
+.site-main a:not(.btn):not(.nav-link) {
+    color: var(--site-blue);
+}
+
+.site-main a:not(.btn):not(.nav-link):hover {
+    color: #254A96;
+}
+
+.nav-pills .nav-link {
+    color: #254a96;
+}
+
+.nav-pills .nav-link.active {
+    background: var(--site-blue);
+    color: #fff;
+}
+
+/* På mindre skärmar minskas avstånd och knappar kan använda hela bredden. */
+@media (max-width: 767.98px) {
+    .site-main {
+        padding-top: 1.25rem;
+        padding-bottom: 2rem;
+    }
+    .content-panel, .directory-card, .auth-panel {
+        padding: 1.1rem;
+    }
+    .search-submit {
+        margin-top: 0;
+    }
+    .profile-actions {
+        width: 100%;
+        min-width: 0;
+    }
+}

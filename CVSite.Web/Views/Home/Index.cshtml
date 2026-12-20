@@ -1,0 +1,55 @@
+@model CVSite.Web.ViewModels.Home.HomeViewModel
+@* G1: HomeViewModel innehåller endast aktiva offentliga CV-kort och senaste projekt när Business är anslutet. Tomlägen används tills datahämtningen är klar. *@
+@{
+    ViewData["Title"] = "Home";
+    var demo = ViewData["IsDemo"] is true ? "true" : null;
+}
+<div class="page-heading d-flex flex-wrap justify-content-between align-items-end gap-3">
+    <div>
+        <h1 class="page-title">CV directory</h1>
+        <p class="page-description">Browse public CV profiles and discover recent projects.</p>
+    </div>
+    <a class="btn btn-primary" asp-controller="Search" asp-action="Index" asp-route-preview="@demo">Search profiles</a>
+</div>
+
+<section class="mb-5" aria-labelledby="public-profiles-heading">
+    <div class="section-heading">
+        <h2 id="public-profiles-heading">Public CV profiles</h2>
+    </div>
+    @if (Model.Profiles.Count == 0)
+    {
+        <div class="empty-state">
+            <h3>No public profiles available</h3>
+            <p>Public CVs will be listed here when profile retrieval is connected.</p>
+        </div>
+    }
+    else
+    {
+        <div class="row g-3">
+            @foreach (var profile in Model.Profiles)
+            {
+                <div class="col-sm-6 col-lg-4">
+                    <partial name="_ProfileCard" model="profile" />
+                </div>
+            }
+        </div>
+    }
+</section>
+
+<section aria-labelledby="latest-project-heading">
+    <div class="section-heading">
+        <h2 id="latest-project-heading">Latest project</h2>
+        <a asp-controller="Projects" asp-action="Index" asp-route-preview="@demo">Browse all projects</a>
+    </div>
+    @if (Model.LatestProject == null)
+    {
+        <div class="empty-state">
+            <h3>No projects available</h3>
+            <p>The most recent project will be shown here.</p>
+        </div>
+    }
+    else
+    {
+        <partial name="_ProjectCard" model="Model.LatestProject" />
+    }
+</section>
