@@ -25,8 +25,6 @@ public class ProjectsController : Controller
     [HttpGet]
     public async Task<IActionResult> Index(bool preview = false)
     {
-        // TODO G10: Anropa IProjectService.GetProjectsAsync, fyll ProjectListViewModel och returnera projektkatalogen.
-        //Klar
         var model = new ProjectListViewModel();
         if (DevelopmentPreviewData.Prepare(_environment, preview, ViewData, "Project data is not connected yet."))
         {
@@ -41,8 +39,6 @@ public class ProjectsController : Controller
     [HttpGet]
     public async Task<IActionResult> Details(int? id, bool preview = false)
     {
-        // TODO G10/G9: Hämta serverns currentUserId eller null; anropa IProjectService.GetDetailsAsync för synliga deltagare och CanEdit. Returnera NotFound om projektet saknas.
-        //Klar
         var model = new ProjectDetailsViewModel();
         if (DevelopmentPreviewData.Prepare(_environment, preview, ViewData, "Project details and participants are not loaded yet."))
         {
@@ -100,8 +96,6 @@ public class ProjectsController : Controller
     [Authorize, HttpPost]
     public async Task<IActionResult> Create(ProjectInputModel input)
     {
-        // TODO G8: Validera ModelState, hämta autentiserat userId, mappa ProjectInputDto och anropa IProjectService.CreateAsync. Vid framgång redirecta till Details med returnerat ID.
-        //Klar
         if (!ModelState.IsValid)
         {
             ViewData["Title"] = "Create project";

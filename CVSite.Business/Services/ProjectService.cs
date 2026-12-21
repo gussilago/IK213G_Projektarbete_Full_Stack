@@ -38,11 +38,6 @@ public class ProjectService : IProjectService
 
     public async Task<ProjectDetailsDto?> GetDetailsAsync(int projectId, string? currentUserId, CancellationToken cancellationToken = default)
     {
-        // TODO G10/G9: Hämta eventuell aktiv besökarprofil med GetActiveByUserIdAsync via serverns currentUserId.
-        // Anropa IProjectRepository.GetWithVisibleParticipantsAsync med autentiseringsstatus; repositoryt laddar endast synliga aktiva deltagare.
-        // Jämför aktiv besökarprofils ID med CreatedByProfileId för CanEdit. Mappa bara projektfält och tillåtna profilöversikter till ProjectDetailsDto.
-        //Klar
-
         Profile? visitorProfile = currentUserId is null ? null : await _profileRepository.GetActiveByUserIdAsync(currentUserId);
         bool isAuthenticated = currentUserId is not null;
 
@@ -82,8 +77,6 @@ public class ProjectService : IProjectService
 
     public async Task<int> CreateAsync(string userId, ProjectInputDto input, CancellationToken cancellationToken = default)
     {
-        // TODO G8: Hämta aktiv skaparprofil via serverns userId, validera titel och beskrivning, skapa projekt med profilen som skapare och serverns UTC-tid. Lägg till och spara, returnera det nya ID:t.
-        //Klar
         Profile? profile = await _profileRepository.GetActiveByUserIdAsync(userId, cancellationToken);
         if (profile is null) return 0;
 
