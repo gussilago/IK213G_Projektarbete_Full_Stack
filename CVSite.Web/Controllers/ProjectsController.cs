@@ -53,7 +53,7 @@ public class ProjectsController : Controller
 
         if (id is null) return NotFound();
 
-        string? currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        string? currentUserId = GetCurrentUserID();
         if (currentUserId is null) return Challenge();
 
         ProjectDetailsDto? dto = await _projectService.GetDetailsAsync(id.Value, currentUserId);
@@ -74,7 +74,7 @@ public class ProjectsController : Controller
     }
 
     [Authorize, HttpGet]
-    public IActionResult Edit(int? id, bool preview = false)
+    public async Task<IActionResult> Edit(int? id, bool preview = false)
     {
         // TODO G9: Kräv angivet id > 0 för verklig redigering. Hämta serverns userId och kontrollera via IProjectService.IsOwnerAsync
         // innan projektfält visas. Returnera Forbid eller NotFound när posten inte får redigeras.
@@ -90,6 +90,19 @@ public class ProjectsController : Controller
                 model.Description = project.Description;
             }
         }
+
+        if (id is null || id <= 0) return NotFound();
+
+        string? userId = GetCurrentUserID();
+        if (userId is null) return Challenge();
+
+        bool isOwner = await _projectService.IsOwnerAsync(id.Value, userId);
+
+        if (!isOwner)
+        {
+            return Forbid();
+        }
+
         return View("Editor", model);
     }
 
@@ -103,7 +116,7 @@ public class ProjectsController : Controller
             return View("Editor", input);
         }
 
-        string? userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        string? userId = GetCurrentUserID();
         if (userId is null) return Challenge();
 
         ProjectInputDto dto = new ProjectInputDto
@@ -135,4 +148,6 @@ public class ProjectsController : Controller
         }
         return StatusCode(StatusCodes.Status501NotImplemented, Unavailable);
     }
+
+    private string? GetCurrentUserID() => User.FindFirstValue(ClaimTypes.NameIdentifier);
 }

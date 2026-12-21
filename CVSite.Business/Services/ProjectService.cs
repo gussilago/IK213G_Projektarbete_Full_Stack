@@ -102,10 +102,17 @@ public class ProjectService : IProjectService
         throw new NotImplementedException();
     }
 
-    public Task<bool> IsOwnerAsync(int projectId, string userId, CancellationToken cancellationToken = default)
+    public async Task<bool> IsOwnerAsync(int projectId, string userId, CancellationToken cancellationToken = default)
     {
         // TODO G9: Hämta serverns aktiva profil och projekt, returnera true endast om de finns och CreatedByProfileId motsvarar profilen.
-        throw new NotImplementedException();
+        Profile? profile = await _profileRepository.GetActiveByUserIdAsync(userId);
+        if (profile is null) return false;
+
+        Project? project = await _projectRepository.GetByIdAsync(projectId);
+        if (project is null) return false;
+
+        return project.CreatedByProfileId == profile.Id;
+
     }
 
     public Task UpdateMembershipsAsync(string userId, IReadOnlyCollection<int> projectIds, CancellationToken cancellationToken = default)
