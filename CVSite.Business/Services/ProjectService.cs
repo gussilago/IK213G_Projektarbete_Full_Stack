@@ -1,6 +1,9 @@
 using CVSite.Business.DTOs;
 using CVSite.Business.Interfaces;
+using CVSite.Data.Entities;
 using CVSite.Data.Interfaces;
+using CVSite.Data.Repositories;
+using System.ComponentModel.DataAnnotations;
 
 namespace CVSite.Business.Services;
 
@@ -19,18 +22,52 @@ public class ProjectService : IProjectService
         _unitOfWork = unitOfWork;
     }
 
-    public Task<IReadOnlyList<ProjectSummaryDto>> GetProjectsAsync(CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<ProjectSummaryDto>> GetProjectsAsync(CancellationToken cancellationToken = default)
     {
         // TODO G10: Anropa IProjectRepository.GetAllAsync och mappa respektive projekt till ProjectSummaryDto. Deltagarlistor hämtas separat vid detaljvisning.
-        throw new NotImplementedException();
+        IReadOnlyList<Project> projects = await _projectRepository.GetAllAsync(cancellationToken);
+        IReadOnlyList<ProjectSummaryDto> dtos = projects.Select(p => new ProjectSummaryDto
+        {
+            Id = p.Id,
+            Title = p.Title,
+            Description = p.Description,
+            CreatedAtUtc = p.CreatedAtUtc
+        }).ToList();
+
+        return dtos;
     }
 
-    public Task<ProjectDetailsDto?> GetDetailsAsync(int projectId, string? currentUserId, CancellationToken cancellationToken = default)
+    public async Task<ProjectDetailsDto?> GetDetailsAsync(int projectId, string? currentUserId, CancellationToken cancellationToken = default)
     {
-        // TODO G10/G9: Hämta eventuell aktiv besökarprofil med GetActiveByUserIdAsync via serverns currentUserId.
-        // Anropa IProjectRepository.GetWithVisibleParticipantsAsync med autentiseringsstatus; repositoryt laddar endast synliga aktiva deltagare.
-        // Jämför aktiv besökarprofils ID med CreatedByProfileId för CanEdit. Mappa bara projektfält och tillåtna profilöversikter till ProjectDetailsDto.
-        throw new NotImplementedException();
+        Profile? visitorProfile = currentUserId is null ? null : await _profileRepository.GetActiveByUserIdAsync(currentUserId, cancellationToken);
+        bool isAuthenticated = visitorProfile is not null;
+
+        Project? project = await _projectRepository.GetWithVisibleParticipantsAsync(projectId, isAuthenticated, cancellationToken);
+
+        if (project is null) return null;
+
+        bool canEdit = visitorProfile is not null && visitorProfile.Id == project.CreatedByProfileId;
+
+        ProjectDetailsDto dto = new ProjectDetailsDto
+        {
+            Project = new ProjectSummaryDto
+            {
+                Id = project.Id,
+                Title = project.Title,
+                Description = project.Description,
+                CreatedAtUtc = project.CreatedAtUtc,
+            },
+            CanEdit = canEdit,
+            Participants = project.Members.Select(m => new ProfileSummaryDto
+            {
+                Id = m.ProfileId,
+                FirstName = m.Profile.FirstName,
+                LastName = m.Profile.LastName,
+                IsPrivate = m.Profile.IsPrivate
+            }).ToList()
+        };
+
+        return dto;
     }
 
     public Task<ProjectSummaryDto?> GetLatestAsync(CancellationToken cancellationToken = default)
@@ -39,10 +76,24 @@ public class ProjectService : IProjectService
         throw new NotImplementedException();
     }
 
-    public Task<int> CreateAsync(string userId, ProjectInputDto input, CancellationToken cancellationToken = default)
+    public async Task<int> CreateAsync(string userId, ProjectInputDto input, CancellationToken cancellationToken = default)
     {
-        // TODO G8: Hämta aktiv skaparprofil via serverns userId, validera titel och beskrivning, skapa projekt med profilen som skapare och serverns UTC-tid. Lägg till och spara, returnera det nya ID:t.
-        throw new NotImplementedException();
+        Profile? profile = await _profileRepository.GetActiveByUserIdAsync(userId, cancellationToken);
+        if (profile is null) return 0;
+
+
+        Project project = new Project
+        {
+            Title = RequiredText(input.Title, 100, "Title"),
+            Description = RequiredText(input.Description, 2000, "Description"),
+            CreatedByProfileId = profile.Id,
+            CreatedAtUtc = DateTime.UtcNow,
+        };
+
+        _projectRepository.Add(project);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        return project.Id;
     }
 
     public Task EditAsync(int projectId, string userId, ProjectInputDto input, CancellationToken cancellationToken = default)
@@ -52,15 +103,31 @@ public class ProjectService : IProjectService
         throw new NotImplementedException();
     }
 
-    public Task<bool> IsOwnerAsync(int projectId, string userId, CancellationToken cancellationToken = default)
+    public async Task<bool> IsOwnerAsync(int projectId, string userId, CancellationToken cancellationToken = default)
     {
         // TODO G9: Hämta serverns aktiva profil och projekt, returnera true endast om de finns och CreatedByProfileId motsvarar profilen.
-        throw new NotImplementedException();
+        Profile? profile = await _profileRepository.GetActiveByUserIdAsync(userId);
+        if (profile is null) return false;
+
+        Project? project = await _projectRepository.GetByIdAsync(projectId);
+        if (project is null) return false;
+
+        return project.CreatedByProfileId == profile.Id;
+
     }
 
     public Task UpdateMembershipsAsync(string userId, IReadOnlyCollection<int> projectIds, CancellationToken cancellationToken = default)
     {
         // TODO G4e: Hämta egen aktiv profil, validera att ID:n är positiva och motsvarar befintliga projekt. Hämta profilens aktuella medlemskap, lägg till eller ta bort enbart dess kopplingar efter jämförelse. Spara sammanhörande ändringar genom IUnitOfWork.
         throw new NotImplementedException();
+    }
+
+    private static string RequiredText(string? value, int maxLength, string fieldName)
+    {
+        if (string.IsNullOrWhiteSpace(value) || value.Trim().Length > maxLength)
+        {
+            throw new ValidationException($"{fieldName} must contain 1 to {maxLength} characters.");
+        }
+        return value.Trim();
     }
 }

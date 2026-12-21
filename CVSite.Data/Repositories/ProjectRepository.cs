@@ -1,5 +1,6 @@
 using CVSite.Data.Entities;
 using CVSite.Data.Interfaces;
+using CVSite.Data.Queries;
 using Microsoft.EntityFrameworkCore;
 
 namespace CVSite.Data.Repositories;
@@ -19,16 +20,22 @@ public class ProjectRepository : RepositoryBase<Project>, IProjectRepository
 
     public Task<Project?> GetWithVisibleParticipantsAsync(int id, bool isAuthenticated, CancellationToken cancellationToken = default)
     {
-        // TODO G10: Filtrera projektet på ID och bygg en fråga med synliga profil-ID:n från ProfileQueries.VisibleTo.
-        // Ladda endast deras Members med filtrerad Include och ThenInclude för Profile. Läs aktiv status i SQL-filtret,
-        // utan att ladda Identity-entiteten. Använd AsNoTracking vid detaljvisning så att spårade medlemskap inte tillkommer.
-        throw new NotImplementedException();
+        IQueryable<int> visibleProfileIds = Context.Profiles.VisibleTo(isAuthenticated).Select(p => p.Id);
+        return Context.Projects
+            .AsNoTracking()
+            .Where(p => p.Id == id) //Välj projekt baserat på ID.
+            .Include(p => p.Members //Hämta medlemar med profiler som är synliga.
+                .Where(m => visibleProfileIds
+                    .Contains(m.ProfileId)))
+            .ThenInclude(m => m.Profile) //Hämta sedan deras profiler.
+            .SingleOrDefaultAsync(cancellationToken); //Retunera projektet om det hittas,
+                                                      //null om det inte finns,
+                                                      //eller undantag om mer än ett projekt hittas.
     }
 
-    public Task<IReadOnlyList<Project>> GetAllAsync(CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<Project>> GetAllAsync(CancellationToken cancellationToken = default)
     {
-        // TODO G10: Hämta projektlistans översiktsfält med ToListAsync efter lämplig sortering. Deltagare hämtas i detaljfrågan och filtreras med besökarens synlighetsregel.
-        throw new NotImplementedException();
+        return await Context.Projects.OrderByDescending(p => p.CreatedAtUtc).ToListAsync(cancellationToken);
     }
 
     public Task<Project?> GetLatestAsync(CancellationToken cancellationToken = default)
