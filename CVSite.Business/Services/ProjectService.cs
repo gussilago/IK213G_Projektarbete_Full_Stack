@@ -1,6 +1,8 @@
 using CVSite.Business.DTOs;
 using CVSite.Business.Interfaces;
+using CVSite.Data.Entities;
 using CVSite.Data.Interfaces;
+using CVSite.Data.Repositories;
 
 namespace CVSite.Business.Services;
 
@@ -39,10 +41,26 @@ public class ProjectService : IProjectService
         throw new NotImplementedException();
     }
 
-    public Task<int> CreateAsync(string userId, ProjectInputDto input, CancellationToken cancellationToken = default)
+    public async Task<int> CreateAsync(string userId, ProjectInputDto input, CancellationToken cancellationToken = default)
     {
         // TODO G8: Hämta aktiv skaparprofil via serverns userId, validera titel och beskrivning, skapa projekt med profilen som skapare och serverns UTC-tid. Lägg till och spara, returnera det nya ID:t.
-        throw new NotImplementedException();
+        //Klar
+        Profile? profile = await _profileRepository.GetActiveByUserIdAsync(userId, cancellationToken);
+        if (profile is null) return 0;
+
+
+        Project project = new Project
+        {
+            Title = input.Title,
+            Description = input.Description,
+            CreatedByProfileId = profile.Id,
+            CreatedAtUtc = DateTime.UtcNow,
+        };
+
+        _projectRepository.Add(project);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        return project.Id;
     }
 
     public Task EditAsync(int projectId, string userId, ProjectInputDto input, CancellationToken cancellationToken = default)

@@ -1,7 +1,10 @@
+using CVSite.Business.DTOs;
+using CVSite.Business.Interfaces;
 using CVSite.Web.Models;
 using CVSite.Web.ViewModels.Projects;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
 
 namespace CVSite.Web.Controllers;
 
@@ -11,10 +14,12 @@ public class ProjectsController : Controller
 {
     private const string Unavailable = "Project changes are not available yet.";
     private readonly IWebHostEnvironment _environment;
+    private readonly IProjectService _projectService;
 
-    public ProjectsController(IWebHostEnvironment environment)
+    public ProjectsController(IWebHostEnvironment environment, IProjectService projectService)
     {
         _environment = environment;
+        _projectService = projectService;
     }
 
     [HttpGet]
@@ -78,14 +83,36 @@ public class ProjectsController : Controller
     }
 
     [Authorize, HttpPost]
-    public IActionResult Create(ProjectInputModel input)
+    public async Task<IActionResult> Create(ProjectInputModel input)
     {
         // TODO G8: Validera ModelState, hämta autentiserat userId, mappa ProjectInputDto och anropa IProjectService.CreateAsync. Vid framgång redirecta till Details med returnerat ID.
+        //Klar
         if (!ModelState.IsValid)
         {
-            return ValidationProblem(ModelState);
+            ViewData["Title"] = "Create project";
+            ViewData["FormAction"] = nameof(Create);
+            return View("Editor", input);
         }
-        return StatusCode(StatusCodes.Status501NotImplemented, Unavailable);
+
+        string? userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (userId is null) return Challenge();
+
+        ProjectInputDto projectInputDto = new ProjectInputDto
+        {
+            Title = input.Title,
+            Description = input.Description,
+        };
+
+        int id = await _projectService.CreateAsync(userId, projectInputDto);
+        if (id == 0)
+        {
+            ModelState.AddModelError("", "Projektet Kunde inte skapas.");
+            ViewData["Title"] = "Create project";
+            ViewData["FormAction"] = nameof(Create);
+            return View("Editor", input);
+        }
+
+        return RedirectToAction(nameof(Details), new { id });
     }
 
     [Authorize, HttpPost]
