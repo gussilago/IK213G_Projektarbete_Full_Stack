@@ -1,15 +1,16 @@
 @model CVSite.Web.ViewModels.Profile.SkillInputModel
-@* G4c: samma editor används för AddSkill och EditSkill. FormAction sätts av GET-action och Id är tomt vid tillägg. TODO: Aktivera Spara när IProfileService och ägarkontrollen är anslutna. *@
+@* G4c: samma editor används för AddSkill och EditSkill. FormAction sätts av controllern och Id är tomt vid tillägg. *@
 @{
-    var demo = ViewData["IsDemo"] is true ? "true" : null;
     var formAction = ViewData["FormAction"] as string;
 }
 <div class="page-heading">
     <h1 class="page-title">@ViewData["Title"]</h1>
 </div>
 <section class="content-panel editor-panel">
+    @* KRAV G4c – samma formulär används för att lägga till eller redigera kompetens. Controllern väljer POST-action och visar serverns valideringsfel. *@
     <form asp-action="@formAction" method="post">
         <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+        @* TEKNIK model binding – dold Id skickas tillbaka vid redigering men är inte ett bevis på ägarskap. Business gör kontrollen mot aktuell Identity-profil. *@
         <input asp-for="Id" type="hidden" />
         <div class="mb-3">
             <label asp-for="Name" class="form-label">Skill name</label>
@@ -18,7 +19,7 @@
         </div>
         <div class="form-actions">
             <button type="submit" class="btn btn-primary" disabled>Save</button>
-            <a class="btn btn-outline-secondary" asp-action="Edit" asp-route-preview="@demo">Cancel</a>
+            <a class="btn btn-outline-secondary" asp-action="Edit">Cancel</a>
         </div>
     </form>
 </section>

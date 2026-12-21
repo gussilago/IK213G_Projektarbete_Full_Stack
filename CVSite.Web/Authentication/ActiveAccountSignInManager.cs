@@ -23,6 +23,7 @@ public class ActiveAccountSignInManager : SignInManager<ApplicationUser>
     {
     }
 
+    // KRAV G2 VG3 – override lägger till aktivitetskontrollen före Identitys ordinarie inloggningsregler. base-anropet behåller standardfunktionaliteten.
     public override async Task<bool> CanSignInAsync(ApplicationUser user)
     {
         // Avvisa inaktivt konto direkt. För aktiva konton låter vi Identity utföra sina ordinarie kontroller.

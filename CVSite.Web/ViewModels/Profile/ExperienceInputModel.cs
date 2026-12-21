@@ -3,6 +3,7 @@ using System.ComponentModel.DataAnnotations;
 namespace CVSite.Web.ViewModels.Profile;
 
 // Web: formulär för tillägg och ändring av erfarenhet. Valfritt Id återanvänder editorvyn. Data Annotations och datumkontroll måste passera före Business-anrop.
+// KRAV G4c – Data Annotations validerar enskilda fält; IValidatableObject används när två egenskaper behöver jämföras.
 public class ExperienceInputModel : IValidatableObject
 {
     [Range(1, int.MaxValue)]
@@ -23,6 +24,7 @@ public class ExperienceInputModel : IValidatableObject
     [DataType(DataType.Date)]
     public DateTime? EndDate { get; set; }
 
+    // KRAV G4c – datumregeln kan lämna ett ValidationResult som kopplas till EndDate så att Razor visar felet vid rätt fält.
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
         // Slutdatum får vara tomt vid pågående erfarenhet. Om båda datum anges måste slutdatum vara samma dag eller senare.

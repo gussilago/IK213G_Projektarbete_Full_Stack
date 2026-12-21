@@ -3,9 +3,11 @@ using CVSite.Data.Entities;
 namespace CVSite.Data.Interfaces;
 
 // Data: profilfrågor för CV, startsida och sökning. Tjänsterna väljer frågan efter affärsregel och kontrollerar åtkomst.
+// KRAV G4b G4c G4d G5 G6 G7 VG3 – tydliga kontrakt för profiluppslag, CV-hämtning, bild och synlighet.
+// TEKNIK gränssnitt – Business beror på kontraktet och kan använda repositoryt utan att känna till hur EF-frågan är skriven.
 public interface IProfileRepository
 {
-    // Grunduppslag med profilens databas-ID. Ingen synlighetskontroll eller laddning av navigationer garanteras.
+    // Grunduppslag med profilens databas-ID utan synlighetskontroll. Navigationerna kan laddas när de används.
     Task<Profile?> GetByIdAsync(int id, CancellationToken cancellationToken = default);
 
     // Hämtar grunduppgifter genom Identity-kontots ID, utan synlighets- eller aktivitetskontroll.
@@ -29,7 +31,7 @@ public interface IProfileRepository
     // Hämtar synliga aktiva kandidater och Skills, med utgångsprofilens ID uteslutet i SQL.
     Task<IReadOnlyList<Profile>> GetVisibleWithSkillsAsync(int excludedProfileId, bool isAuthenticated, CancellationToken cancellationToken = default);
 
-    // Hämtar en aktiv, synlig profil och CV-relationer. Bildbytes och Identity-entiteten behöver inte laddas.
+    // Hämtar en aktiv, synlig profil med ändringsspårning. CV-relationerna laddas genom lazy loading vid åtkomst inom samma kontext.
     Task<Profile?> GetWithCvAsync(int id, bool isAuthenticated, CancellationToken cancellationToken = default);
 
     // Kontrollerar bildförekomst per profil-ID utan att hämta bildens bytes.

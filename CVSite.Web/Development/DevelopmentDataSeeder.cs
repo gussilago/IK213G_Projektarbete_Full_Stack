@@ -30,128 +30,38 @@ public sealed class DevelopmentDataSeeder
         // Kontrollera miljö, anslutning och migrationshistorik före varje eventuell skrivning.
         await VerifyDatabaseAsync();
 
-        // Bygg de tre fiktiva profilerna i minnet. Inga databas-ID:n antas; EF skapar ID:n när poster sparas.
+        // KRAV G3 G4 G5 – skapa de fiktiva testposterna i minnet innan någon skrivning görs.
+        var data = DevelopmentDemoData.Create();
 
-        var alex = CreateProfile("Alex", "Morgan", "alex.morgan@example.test",
-            "101 Example Lane, Fictional City", "+1 202 555 0101", false,
-            "C#", ".NET", "SQL");
-        alex.Education.Add(new Education
-        {
-            Institution = "Example Institute of Technology",
-            Qualification = "Bachelor of Software Engineering",
-            Description = "Coursework in web development and relational databases.",
-            StartDate = Date(2022, 8, 22), EndDate = Date(2025, 6, 13)
-        });
-        alex.Experiences.Add(new Experience
-        {
-            Employer = "Example Web Studio", Position = "Web Development Intern",
-            Description = "Built Razor layouts and tested form validation.",
-            StartDate = Date(2024, 6, 3), EndDate = Date(2024, 8, 16)
-        });
-        alex.Experiences.Add(new Experience
-        {
-            Employer = "Fictional Software Lab", Position = "Junior .NET Developer",
-            Description = "Maintained C# services and SQL queries.",
-            StartDate = Date(2025, 8, 11), EndDate = Date(2026, 6, 12)
-        });
-
-        var sam = CreateProfile("Sam", "Taylor", "sam.taylor@example.test",
-            "102 Example Lane, Fictional City", "+1 202 555 0102", false,
-            "C#", ".NET", "JavaScript");
-        sam.Education.Add(new Education
-        {
-            Institution = "Example College of Computing",
-            Qualification = "Diploma in Full-Stack Development",
-            Description = "Studied client-side interaction and server-side programming.",
-            StartDate = Date(2023, 8, 21), EndDate = Date(2025, 6, 13)
-        });
-        sam.Experiences.Add(new Experience
-        {
-            Employer = "Fictional Digital Studio", Position = "Frontend Intern",
-            Description = "Created responsive Bootstrap interfaces.",
-            StartDate = Date(2024, 6, 3), EndDate = Date(2024, 8, 16)
-        });
-        sam.Experiences.Add(new Experience
-        {
-            Employer = "Example Applications Lab", Position = "Junior Full-Stack Developer",
-            Description = "Developed MVC forms and JavaScript interactions.",
-            StartDate = Date(2025, 7, 7), EndDate = Date(2026, 7, 10)
-        });
-
-        var jordan = CreateProfile("Jordan", "Lee", "jordan.lee@example.test",
-            "103 Example Lane, Fictional City", "+1 202 555 0103", true,
-            "SQL", "Python", "HTML");
-        jordan.Education.Add(new Education
-        {
-            Institution = "Fictional Academy of Data Science",
-            Qualification = "Bachelor of Information Systems",
-            Description = "Studied database design, data processing and web fundamentals.",
-            StartDate = Date(2022, 8, 22), EndDate = Date(2025, 6, 13)
-        });
-        jordan.Experiences.Add(new Experience
-        {
-            Employer = "Example Data Workshop", Position = "Data Intern",
-            Description = "Prepared SQL reports and checked sample datasets.",
-            StartDate = Date(2024, 6, 3), EndDate = Date(2024, 8, 16)
-        });
-        jordan.Experiences.Add(new Experience
-        {
-            Employer = "Fictional Inventory Lab", Position = "Junior Data Analyst",
-            Description = "Automated sample inventory reports using Python.",
-            StartDate = Date(2025, 8, 4), EndDate = Date(2026, 7, 10)
-        });
-
-        // Samma profilobjekt används i projekt, meddelanden och besök. EF kopplar främmande nycklar vid sparande.
-        Profile[] profiles = { alex, sam, jordan };
-        Project[] projects =
-        {
-            CreateProject("Student Portfolio System",
-                "A web application for students to showcase CVs, skills and collaborative projects.",
-                Date(2026, 9, 10), alex, sam),
-            CreateProject("Task Management Application",
-                "A collaborative tool for organising tasks, priorities and team deadlines.",
-                Date(2026, 9, 25), sam, jordan),
-            CreateProject("Inventory Management System",
-                "A system for monitoring stock levels and generating inventory reports.",
-                Date(2026, 10, 12), jordan, alex)
-        };
-        Message[] messages =
-        {
-            CreateMessage(alex, sam, "Could you review the portfolio project layout?", Date(2026, 10, 15), false),
-            CreateMessage(alex, jordan, "I have prepared the sample database queries.", Date(2026, 10, 16), true),
-            CreateMessage(sam, alex, "Let's discuss the task management milestones.", Date(2026, 10, 17), true),
-            CreateMessage(sam, null, "I would like to know more about your web development experience.", Date(2026, 10, 18), false),
-            CreateMessage(jordan, sam, "Can we review the inventory report together?", Date(2026, 10, 19), false),
-            CreateMessage(jordan, alex, "The inventory prototype looks ready for review.", Date(2026, 10, 20), true)
-        };
-        var visits = new List<ProfileVisit>();
-        visits.AddRange(CreateVisits(alex, 3));
-        visits.AddRange(CreateVisits(sam, 2));
-        visits.AddRange(CreateVisits(jordan, 4));
-
-        // Identitetslagret använder samma scoped DbContext. Hela datamängden måste sparas atomärt.
-        // Serializable hindrar ett samtidigt seedkommando från att skapa samma reserverade konton.
-        // Om någon användare eller relation inte kan skapas rullas de tidigare skrivningarna tillbaka innan commit.
+        // Samma transaktion omfattar alla konton och demoposter. Serializable hindrar samtidiga seed-anrop
+        // från att skapa samma reserverade konton. Utan Commit återställs sparningarna om ett fel inträffar.
         await using var transaction = await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
-        // Identity normaliserar e-post och användarnamn. Kontrollera båda, eftersom ett manuellt konto
-        // kan använda en reserverad adress eller ett reserverat användarnamn.
-        var normalizedEmails = profiles.Select(p => _userManager.NormalizeEmail(p.ContactEmail!)).ToArray();
-        var normalizedNames = profiles.Select(p => _userManager.NormalizeName(p.ContactEmail!)).ToArray();
-        // Hämta endast de reserverade kontona och deras CV-listor. Include/ThenInclude väljer relationerna;
-        // AsSplitQuery undviker att flera samlingar blir en stor kombination i samma SQL-resultat.
-        var existingUsers = await _context.Users
-            .Where(u => normalizedEmails.Contains(u.NormalizedEmail) || normalizedNames.Contains(u.NormalizedUserName))
-            .Include(u => u.Profile)!.ThenInclude(p => p!.Skills)
-            .Include(u => u.Profile)!.ThenInclude(p => p!.Education)
-            .Include(u => u.Profile)!.ThenInclude(p => p!.Experiences)
-            .AsSplitQuery().ToListAsync();
 
-        if (existingUsers.Count != 0)
+        // KRAV G2 G3 – kontrollera reserverad e-post och användarnamn via Identity innan något skapas.
+        int existingAccounts = 0;
+        foreach (var profile in data.Profiles)
         {
-            // En fullständig återkörning verifierar befintliga värden och skriver ingenting.
-            // En ofullständig eller ändrad datamängd avbryter i stället för att skriva över användardata.
-            Require(existingUsers.Count == profiles.Length, "Reserved account emails or usernames");
-            await VerifyExistingAsync(profiles, projects, messages, visits, existingUsers);
+            var emailUser = await _userManager.FindByEmailAsync(profile.ContactEmail!);
+            var nameUser = await _userManager.FindByNameAsync(profile.ContactEmail!);
+            if (emailUser == null && nameUser == null)
+            {
+                continue;
+            }
+
+            // En ändrad eller upptagen e-post/användarnamn måste avvisas innan några poster skrivs.
+            if (emailUser == null || nameUser == null || emailUser.Id != nameUser.Id)
+            {
+                throw new InvalidOperationException($"Conflicting demo account: {profile.ContactEmail}. No records were changed.");
+            }
+            VerifyExistingProfile(profile, emailUser);
+            existingAccounts++;
+        }
+
+        if (existingAccounts > 0)
+        {
+            // Vid återkörning krävs en komplett datamängd. Kontrollera uppgifter utan att spara något.
+            Require(existingAccounts == data.Profiles.Length, "Reserved account emails or usernames");
+            await VerifyRelatedDataAsync(data);
             await transaction.CommitAsync();
             Console.WriteLine("The complete demonstration dataset already exists. No records were changed.");
             return;
@@ -159,7 +69,7 @@ public sealed class DevelopmentDataSeeder
 
         // Skapa först Identity-kontona genom ramverket. UserManager validerar och hashar lösenordet.
         // Vårt lösenord gäller enbart de tre fiktiva Development-kontona.
-        foreach (var profile in profiles)
+        foreach (var profile in data.Profiles)
         {
             var user = new ApplicationUser
             {
@@ -180,10 +90,10 @@ public sealed class DevelopmentDataSeeder
 
         // Lägg till de redan skapade objekten och relationerna i kontextens ändringsspårning.
         // EF ordnar infogning efter främmande nycklar. Commit bekräftar även Identitys tidigare sparoperationer.
-        _context.Profiles.AddRange(profiles);
-        _context.Projects.AddRange(projects);
-        _context.Messages.AddRange(messages);
-        _context.ProfileVisits.AddRange(visits);
+        _context.Profiles.AddRange(data.Profiles);
+        _context.Projects.AddRange(data.Projects);
+        _context.Messages.AddRange(data.Messages);
+        _context.ProfileVisits.AddRange(data.Visits);
         await _context.SaveChangesAsync();
         await transaction.CommitAsync();
         Console.WriteLine("Created 3 demonstration accounts, 3 profiles, 9 skills, 3 education entries, " +
@@ -223,114 +133,95 @@ public sealed class DevelopmentDataSeeder
         }
     }
 
-    // Kontrollera alla avsedda demoposter utan skrivning. Dictionary kopplar de fiktiva profilobjekten
-    // till deras riktiga ID:n i den här databasen. Olika utvecklare kan ha olika ID:n.
-    private async Task VerifyExistingAsync(Profile[] profiles, Project[] projects, Message[] messages,
-        List<ProfileVisit> visits, List<ApplicationUser> users)
+    // KRAV G2 G3 G4 G5 – verifiera en redan skapad profil, dess konto och CV utan att ändra användarens data.
+    private void VerifyExistingProfile(Profile expected, ApplicationUser user)
     {
-        var actualProfileIds = new Dictionary<Profile, int>();
-        foreach (var expected in profiles)
+        string email = expected.ContactEmail!;
+        Require(user.Email == email && user.UserName == email && user.IsActive && user.DeactivatedAtUtc == null &&
+            user.NormalizedEmail == _userManager.NormalizeEmail(email) &&
+            user.NormalizedUserName == _userManager.NormalizeName(email), $"Account {email}");
+
+        // Lazy loading hämtar profilen och dess samlingar när vi använder navigationerna inom samma DbContext.
+        var actual = user.Profile;
+        if (user.PasswordHash == null || actual == null)
         {
-            var matchingUsers = users.Where(user => user.Email == expected.ContactEmail
-                && user.UserName == expected.ContactEmail).ToList();
-            Require(matchingUsers.Count == 1, $"Account {expected.ContactEmail}");
-            var user = matchingUsers[0];
-            var normalizedEmail = _userManager.NormalizeEmail(expected.ContactEmail!);
-            var normalizedName = _userManager.NormalizeName(expected.ContactEmail!);
-
-            Require(user.IsActive && user.DeactivatedAtUtc is null
-                && user.NormalizedEmail == normalizedEmail && user.NormalizedUserName == normalizedName,
-                $"Account {expected.ContactEmail}");
-
-            if (user.PasswordHash is null || user.Profile is null)
-            {
-                throw new InvalidOperationException($"Incomplete demo account: {expected.ContactEmail}. No records were changed.");
-            }
-
-            // PasswordHasher verifierar den befintliga hashen via Identity utan att uppdatera kontot.
-            var passwordResult = _userManager.PasswordHasher.VerifyHashedPassword(user, user.PasswordHash, DemoPassword);
-            Require(passwordResult != PasswordVerificationResult.Failed, $"Password {expected.ContactEmail}");
-
-            var actual = user.Profile;
-            var namesMatch = actual.FirstName == expected.FirstName && actual.LastName == expected.LastName;
-            var contactMatches = actual.Address == expected.Address && actual.ContactEmail == expected.ContactEmail
-                && actual.PhoneNumber == expected.PhoneNumber;
-            var profileMatches = actual.IsPrivate == expected.IsPrivate && actual.CreatedAtUtc == expected.CreatedAtUtc;
-            Require(namesMatch && contactMatches && profileMatches, $"Profile {expected.ContactEmail}");
-
-            // Varje avsedd post måste finnas exakt en gång. Ytterligare användardata bevaras.
-            // Samlingarna är redan laddade genom Include/ThenInclude; Count används här på respektive profil.
-            foreach (var skill in expected.Skills)
-            {
-                var matchingSkills = actual.Skills.Count(item => item.Name == skill.Name
-                    && item.NormalizedName == skill.NormalizedName);
-                Require(matchingSkills == 1, $"Skill {skill.Name}");
-            }
-
-            foreach (var education in expected.Education)
-            {
-                var matchingEducation = actual.Education.Count(item => item.Institution == education.Institution
-                    && item.Qualification == education.Qualification && item.Description == education.Description
-                    && item.StartDate == education.StartDate && item.EndDate == education.EndDate);
-                Require(matchingEducation == 1, $"Education {education.Qualification}");
-            }
-
-            foreach (var experience in expected.Experiences)
-            {
-                var matchingExperiences = actual.Experiences.Count(item => item.Employer == experience.Employer
-                    && item.Position == experience.Position && item.Description == experience.Description
-                    && item.StartDate == experience.StartDate && item.EndDate == experience.EndDate);
-                Require(matchingExperiences == 1, $"Experience {experience.Position}");
-            }
-
-            actualProfileIds.Add(expected, actual.Id);
+            throw new InvalidOperationException($"Incomplete demo account: {email}. No records were changed.");
         }
 
-        // Projekten identifieras med titel och den riktiga skaparprofilens ID.
-        foreach (var expected in projects)
+        // PasswordHasher kontrollerar det befintliga lösenordet utan att spara någon förändring.
+        var passwordResult = _userManager.PasswordHasher.VerifyHashedPassword(user, user.PasswordHash, DemoPassword);
+        Require(passwordResult != PasswordVerificationResult.Failed, $"Password {email}");
+
+        Require(actual.FirstName == expected.FirstName && actual.LastName == expected.LastName &&
+            actual.Address == expected.Address && actual.ContactEmail == expected.ContactEmail &&
+            actual.PhoneNumber == expected.PhoneNumber && actual.IsPrivate == expected.IsPrivate &&
+            actual.CreatedAtUtc == expected.CreatedAtUtc, $"Profile {email}");
+
+        // Varje avsedd CV-post ska finnas exakt en gång. Övriga användarposter bevaras.
+        foreach (var skill in expected.Skills)
         {
-            var creatorId = actualProfileIds[expected.CreatedByProfile];
-            var matches = await _context.Projects.Include(project => project.Members)
-                .Where(project => project.CreatedByProfileId == creatorId && project.Title == expected.Title)
+            int matches = actual.Skills.Count(item => item.Name == skill.Name && item.NormalizedName == skill.NormalizedName);
+            Require(matches == 1, $"Skill {skill.Name}");
+        }
+        foreach (var education in expected.Education)
+        {
+            int matches = actual.Education.Count(item => item.Institution == education.Institution &&
+                item.Qualification == education.Qualification && item.Description == education.Description &&
+                item.StartDate == education.StartDate && item.EndDate == education.EndDate);
+            Require(matches == 1, $"Education {education.Qualification}");
+        }
+        foreach (var experience in expected.Experiences)
+        {
+            int matches = actual.Experiences.Count(item => item.Employer == experience.Employer &&
+                item.Position == experience.Position && item.Description == experience.Description &&
+                item.StartDate == experience.StartDate && item.EndDate == experience.EndDate);
+            Require(matches == 1, $"Experience {experience.Position}");
+        }
+
+        // expected är bara en fiktiv mall i minnet. Tilldela dess ID för att sedan kunna kontrollera relationerna.
+        // Mallen läggs aldrig till i DbContext när seedern körs igen.
+        expected.Id = actual.Id;
+    }
+
+    // KRAV G5 G8 G10 G11 G13 G14 VG1 VG2 – verifiera att projekt, medlemskap, meddelanden och besök är kompletta.
+    private async Task VerifyRelatedDataAsync(DevelopmentDemoData data)
+    {
+        foreach (var expected in data.Projects)
+        {
+            var matches = await _context.Projects
+                .Where(project => project.CreatedByProfileId == expected.CreatedByProfile.Id && project.Title == expected.Title)
                 .ToListAsync();
             Require(matches.Count == 1, $"Project {expected.Title}");
 
             var actual = matches[0];
             Require(actual.Description == expected.Description && actual.CreatedAtUtc == expected.CreatedAtUtc,
                 $"Project details {expected.Title}");
+
+            // Lazy loading hämtar projektets deltagare när Members används.
             foreach (var member in expected.Members)
             {
-                var profileId = actualProfileIds[member.Profile];
-                var matchingMemberships = actual.Members.Count(item => item.ProfileId == profileId
-                    && item.JoinedAtUtc == member.JoinedAtUtc);
-                Require(matchingMemberships == 1, $"Membership in {expected.Title}");
+                int count = actual.Members.Count(item => item.ProfileId == member.Profile.Id &&
+                    item.JoinedAtUtc == member.JoinedAtUtc);
+                Require(count == 1, $"Membership in {expected.Title}");
             }
         }
 
-        // Kontrollera meddelanden direkt i SQL. En anonym avsändare har null som profil-ID.
-        foreach (var message in messages)
+        // Meddelanden kontrolleras direkt i SQL. En anonym avsändare har null som profil-ID.
+        foreach (var message in data.Messages)
         {
-            var recipientId = actualProfileIds[message.Recipient];
-            int? senderId = null;
-            if (message.Sender != null)
-            {
-                senderId = actualProfileIds[message.Sender];
-            }
-
-            var matchingMessages = await _context.Messages.CountAsync(item => item.RecipientProfileId == recipientId
-                && item.SenderProfileId == senderId && item.SenderName == message.SenderName
-                && item.Content == message.Content && item.SentAtUtc == message.SentAtUtc
-                && item.ReadAtUtc == message.ReadAtUtc);
-            Require(matchingMessages == 1, "Message");
+            int? senderId = message.Sender?.Id;
+            int matches = await _context.Messages.CountAsync(item => item.RecipientProfileId == message.Recipient.Id &&
+                item.SenderProfileId == senderId && item.SenderName == message.SenderName &&
+                item.Content == message.Content && item.SentAtUtc == message.SentAtUtc && item.ReadAtUtc == message.ReadAtUtc);
+            Require(matches == 1, "Message");
         }
 
-        // Varje avsedd unik besöksnyckel måste finnas för rätt profil och tidpunkt.
-        foreach (var visit in visits)
+        // KRAV VG1 – en avsedd besöksnyckel måste finnas exakt en gång för rätt profil och tidpunkt.
+        foreach (var visit in data.Visits)
         {
-            var profileId = actualProfileIds[visit.Profile];
-            var matchingVisits = await _context.ProfileVisits.CountAsync(item => item.ProfileId == profileId
-                && item.VisitorKey == visit.VisitorKey && item.FirstVisitedAtUtc == visit.FirstVisitedAtUtc);
-            Require(matchingVisits == 1, "Profile visit");
+            int matches = await _context.ProfileVisits.CountAsync(item => item.ProfileId == visit.Profile.Id &&
+                item.VisitorKey == visit.VisitorKey && item.FirstVisitedAtUtc == visit.FirstVisitedAtUtc);
+            Require(matches == 1, "Profile visit");
         }
     }
 
@@ -343,101 +234,4 @@ public sealed class DevelopmentDataSeeder
         }
     }
 
-    // Skapar en profil och dess kompetenser i minnet. Parametern params tillåter ett valfritt antal kompetensnamn.
-    private static Profile CreateProfile(string firstName, string lastName, string email,
-        string address, string phone, bool isPrivate, params string[] skills)
-    {
-        var profile = new Profile
-        {
-            FirstName = firstName,
-            LastName = lastName,
-            ContactEmail = email,
-            Address = address,
-            PhoneNumber = phone,
-            IsPrivate = isPrivate,
-            CreatedAtUtc = Date(2026, 8, 20)
-        };
-
-        // Både visningsnamn och normaliserat sökvärde behövs för kompetenserna.
-        foreach (var name in skills)
-        {
-            profile.Skills.Add(new Skill { Name = name, NormalizedName = name.ToUpperInvariant() });
-        }
-
-        return profile;
-    }
-
-    // Skaparen och en annan profil blir medlemmar. Skaparskapet är en separat relation från deltagandet.
-    private static Project CreateProject(string title, string description, DateTime createdAt, Profile creator, Profile participant)
-    {
-        var project = new Project
-        {
-            Title = title,
-            Description = description,
-            CreatedAtUtc = createdAt,
-            CreatedByProfile = creator
-        };
-        project.Members.Add(new ProjectMembership
-        {
-            Project = project,
-            Profile = creator,
-            JoinedAtUtc = createdAt
-        });
-        project.Members.Add(new ProjectMembership
-        {
-            Project = project,
-            Profile = participant,
-            JoinedAtUtc = createdAt.AddDays(1)
-        });
-        return project;
-    }
-
-    // Bygg meddelandet med rätt avsändarnamn och ett läsdatum endast om exemplet ska illustrera ett läst meddelande.
-    private static Message CreateMessage(Profile recipient, Profile? sender, string content, DateTime sentAt, bool isRead)
-    {
-        var senderName = "Example Visitor";
-        if (sender != null)
-        {
-            senderName = $"{sender.FirstName} {sender.LastName}";
-        }
-
-        DateTime? readAt = null;
-        if (isRead)
-        {
-            readAt = sentAt.AddHours(2);
-        }
-
-        return new Message
-        {
-            Recipient = recipient,
-            Sender = sender,
-            SenderName = senderName,
-            Content = content,
-            SentAtUtc = sentAt,
-            ReadAtUtc = readAt
-        };
-    }
-
-    // Generera ett litet antal unika, reproducerbara nycklar för varje fiktiv profil.
-    private static List<ProfileVisit> CreateVisits(Profile profile, int count)
-    {
-        var visits = new List<ProfileVisit>();
-        for (var index = 1; index <= count; index++)
-        {
-            visits.Add(new ProfileVisit
-            {
-                Profile = profile,
-                VisitorKey = $"demo-{profile.FirstName.ToLowerInvariant()}-{index}",
-                FirstVisitedAtUtc = Date(2026, 11, index).AddHours(index)
-            });
-        }
-
-        return visits;
-    }
-
-    // Fasta UTC-tider gör att samma dataset kan verifieras på olika datorer och vid återkörning.
-    private static DateTime Date(int year, int month, int day)
-    {
-        return new DateTime(year, month, day, 0, 0, 0, DateTimeKind.Utc);
-    }
 }

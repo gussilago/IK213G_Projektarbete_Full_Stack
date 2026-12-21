@@ -24,13 +24,20 @@ builder.Host.UseDefaultServiceProvider(options =>
 });
 
 // Läs anslutningen från appsettings. Ett tydligt fel vid start är bättre än en fråga mot okänd databas.
-var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
-    ?? throw new InvalidOperationException("The database connection string is missing.");
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+if (connectionString == null)
+{
+    throw new InvalidOperationException("The database connection string is missing.");
+}
 
 // AddDbContext registrerar en scoped kontext enligt EF Core. Alla repositories och Identity delar den inom begäran.
-// Tutorial del 2 använder lazy-loading proxies; vi använder Include/ThenInclude som i föreläsning 1 för att välja relationerna explicit.
-builder.Services.AddDbContext<ApplicationDbContext>(options => options.UseSqlServer(connectionString));
+// TEKNIK lazy loading – som i tutorial del 2 och 3 används proxies för att ladda virtuella navigationsegenskaper vid första åtkomsten.
+// TEKNIK dependency injection – AddDbContext registrerar kontexten så att repositories och Identity får samma scoped instans genom sina konstruktorer.
+builder.Services.AddDbContext<ApplicationDbContext>(options => options
+    .UseLazyLoadingProxies()
+    .UseSqlServer(connectionString));
 // Samma befintliga DbContext hämtas som IUnitOfWork, så en SaveChanges sparar alla samordnade ändringar.
+// TEKNIK Unit of Work – registreringen hämtar den befintliga kontexten ur scopet. En ny DbContext per repository skulle ge separata ändringsspårningar.
 builder.Services.AddScoped<IUnitOfWork>(services => services.GetRequiredService<ApplicationDbContext>());
 // Data: registrera konkreta repositories bakom sina gränssnitt, så Business kan använda konstruktorinjektion.
 builder.Services.AddScoped<IProfileRepository, ProfileRepository>();
@@ -59,10 +66,12 @@ builder.Services.AddDefaultIdentity<ApplicationUser>(options =>
 
 // Ersätt endast den registrerade stamp-validatorn med vår utökning för VG3.
 // ActiveAccountSecurityStampValidator anropar själv standardvalideringen för aktiva konton.
+// KRAV VG3 – Identitys inloggnings- och cookievalidering kontrollerar IsActive så att avaktiverade användare avvisas även med gamla cookies.
 builder.Services.RemoveAll<ISecurityStampValidator>();
 builder.Services.AddScoped<ISecurityStampValidator, ActiveAccountSecurityStampValidator>();
 
 // Alla ändrande MVC-anrop måste ha antiforgery-token. Identitys Razor Pages har eget standardfilter.
+// TEKNIK antiforgery – skyddet jämför formulärets token med serverns cookie vid ändrande anrop. Det motverkar att en annan webbplats skickar en oönskad POST.
 builder.Services.AddControllersWithViews(options =>
     options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute()));
 // Identitys sidor är Razor Pages och behöver därför också registreras och mappas.

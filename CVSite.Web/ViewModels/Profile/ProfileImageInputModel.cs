@@ -3,7 +3,8 @@ using Microsoft.AspNetCore.Mvc.ModelBinding;
 
 namespace CVSite.Web.ViewModels.Profile;
 
-// Web: multipart-formulär och preliminär validering av profilbild (G4d). Servern fyller visningsfält och bindning tar bara emot bilden. Business måste senare kontrollera filens faktiska innehåll.
+// Web: multipart-formulär och preliminär validering av profilbild (G4d). Servern fyller visningsfält och bindning tar bara emot bilden. Business kontrollerar också filens faktiska innehåll.
+// KRAV G4d – serverns formulärmodell kontrollerar att en vald fil har tillåten storlek och metadata innan bytes läses.
 public class ProfileImageInputModel : IValidatableObject
 {
     public const long MaxImageSizeBytes = 5 * 1024 * 1024;
@@ -18,6 +19,7 @@ public class ProfileImageInputModel : IValidatableObject
     [Display(Name = "Profile picture")]
     public IFormFile? Image { get; set; }
 
+    // KRAV G4d – yield return ger MVC valideringsfel för Image-fältet. Filextension och MIME-typ är första kontrollen; Business granskar själva bytesen.
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
         // Required ger fel när fil saknas. Övrig kontroll behöver en vald fil, därför avslutas metoden tidigt om den saknas.
@@ -32,7 +34,7 @@ public class ProfileImageInputModel : IValidatableObject
             yield return new ValidationResult("Choose an image between 1 byte and 5 MB.", new[] { nameof(Image) });
         }
 
-        // Första formatkontroll. Filändelse och innehållstyp måste senare bekräftas mot faktiskt filinnehåll.
+        // Första formatkontroll. Business bekräftar filformatet mot det faktiska filinnehållet.
         var extension = Path.GetExtension(Image.FileName).ToLowerInvariant();
         string? expectedContentType = null;
         switch (extension)

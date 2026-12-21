@@ -9,12 +9,14 @@ namespace CVSite.Web.Areas.Identity.Pages.Account.Manage;
 [Authorize]
 public class DeletePersonalDataModel : PageModel
 {
+    // KRAV VG3 – Identitys gamla raderingssida leder till bekräftelse för avaktivering.
     public IActionResult OnGet()
     {
         // Visa projektets särskilda avaktiveringsflöde i MVC-området.
         return RedirectToAction("Deactivate", "Account", new { area = "" });
     }
 
+    // KRAV VG3 – även direkt skyddat POST-anrop omdirigeras. Ingen fysisk kontoradering anropas.
     public IActionResult OnPost()
     {
         // Omdirigera även direkta POST-anrop så att standard-Identitys fysiska borttagning inte kan utföras.

@@ -1,26 +1,22 @@
 @model CVSite.Web.ViewModels.Profile.ProfileDetailsViewModel
-@* G5–G7, VG2: vyn visar den godkända CV-modellen. CanEdit styr ägarens presentation, men tjänsten måste också kontrollera ägarskap för varje skyddad operation. *@
+@* G5–G7, VG2: vyn visar den godkända CV-modellen. CanEdit styr ägarens presentation, men tjänsten kontrollerar ägarskap för varje skyddad operation. *@
 @{
     var profile = Model.Profile.Profile;
-    var hasName = !string.IsNullOrWhiteSpace(profile.FirstName) || !string.IsNullOrWhiteSpace(profile.LastName);
     // Enkla initialer gör att profilen har en tydlig fallback när bild saknas.
     var firstInitial = string.IsNullOrWhiteSpace(profile.FirstName) ? "" : profile.FirstName.Trim().Substring(0, 1).ToUpperInvariant();
     var lastInitial = string.IsNullOrWhiteSpace(profile.LastName) ? "" : profile.LastName.Trim().Substring(0, 1).ToUpperInvariant();
     var initials = firstInitial + lastInitial;
-    var demo = ViewData["IsDemo"] is true ? "true" : null;
     var pageTitle = Model.CanEdit ? "My profile" : "CV profile";
     ViewData["Title"] = pageTitle;
-    var visibilityText = "Visibility not loaded";
-    if (hasName)
-    {
-        visibilityText = profile.IsPrivate ? "Private profile" : "Public profile";
-    }
+    var visibilityText = profile.IsPrivate ? "Private profile" : "Public profile";
 }
 <div class="page-heading">
     <h1 class="page-title">@pageTitle</h1>
 </div>
+@* KRAV G5 G6 G7 – detaljvyn visar den profil som Business redan godkänt för aktuell besökare. *@
 <section class="content-panel mb-4" aria-labelledby="profile-name">
     <div class="profile-header">
+        @* KRAV G4d G5 – Image-action skyddar bildens bytes med samma synlighetskontroll som CV:t. Initialer används om bilden saknas. *@
         @if (Model.Profile.HasProfileImage && profile.Id > 0)
         {
             <img class="profile-avatar profile-avatar-lg profile-photo" src="@Url.Action("Image", "Profile", new { id = profile.Id })" alt="Profile picture" />
@@ -30,11 +26,12 @@
             <div class="profile-avatar profile-avatar-lg" aria-hidden="true">@(initials.Length > 0 ? initials : "CV")</div>
         }
         <div class="min-width-0 flex-grow-1">
-            <h2 id="profile-name" class="mb-1">@(hasName ? $"{profile.FirstName} {profile.LastName}" : "Profile information")</h2>
+            <h2 id="profile-name" class="mb-1">@profile.FirstName @profile.LastName</h2>
             @if (Model.CanEdit)
             {
                 <span class="badge text-bg-light border">@visibilityText</span>
             }
+            @* KRAV G5 – kontaktuppgifterna kommer från den färdiga DTO:n. Vyn gör ingen separat databasfråga. *@
             <dl class="contact-list mt-3 mb-0">
                 <div><dt>Email</dt><dd>@(Model.Profile.ContactEmail ?? "Not provided")</dd></div>
                 <div><dt>Phone</dt><dd>@(Model.Profile.PhoneNumber ?? "Not provided")</dd></div>
@@ -44,24 +41,24 @@
         @if (Model.CanEdit)
         {
             <div class="profile-actions">
-                <a class="btn btn-primary" asp-action="Edit" asp-route-preview="@demo">Edit profile</a>
-                @* TODO VG7: Aktivera export när tjänsten serialiserar ägarens tillåtna CV-uppgifter och egna projekt. *@
+                <a class="btn btn-primary" asp-action="Edit">Edit profile</a>
+                @* KRAV VG7 – endast ägarens presentation har nedladdningsknappen. ExportController härleder också ägaren på servern. *@
                 <form asp-controller="Export" asp-action="ProfileXml" method="get">
-                    <button class="btn btn-outline-secondary w-100" type="submit" disabled>Export profile as XML</button>
+                    <button class="btn btn-outline-secondary w-100" type="submit">Export profile as XML</button>
                 </form>
-                <small class="text-muted">XML export is unavailable.</small>
             </div>
         }
     </div>
     <div class="d-flex flex-wrap align-items-center gap-3 mt-4">
-        @* Endast ägarens modell ska få innehålla verklig besöksstatistik från Business. *@
+        @* KRAV VG2 – VisitorCount hämtas och visas endast på ägarens CV. *@
+        @* Business lämnar besöksstatistik endast till ägaren. *@
         @if (Model.CanEdit)
         {
-            <span class="text-muted"><strong>Visitor count:</strong> @(Model.VisitorCount?.ToString() ?? "Not available")</span>
+            <span class="text-muted"><strong>Visitor count:</strong> @Model.VisitorCount</span>
         }
         @if (profile.Id > 0)
         {
-            <a class="btn btn-outline-primary" asp-controller="Search" asp-action="Similar" asp-route-id="@profile.Id" asp-route-preview="@demo">Find similar person</a>
+            <a class="btn btn-outline-primary" asp-controller="Search" asp-action="Similar" asp-route-id="@profile.Id">Find similar person</a>
         }
         else
         {
@@ -72,6 +69,7 @@
 <div class="row g-4">
     <div class="@(Model.CanEdit ? "col-12" : "col-lg-8")">
         <section class="content-panel mb-4">
+            @* KRAV G4c G5 – visa kompetenser från CV-modellen. *@
             <h2>Skills</h2>
             @if (Model.Profile.Skills.Count == 0)
             {
@@ -88,6 +86,7 @@
             }
         </section>
         <section class="content-panel mb-4">
+            @* KRAV G4c G5 – visa utbildningsfält och valfria datum. *@
             <h2>Education</h2>
             @if (Model.Profile.Education.Count == 0)
             {
@@ -107,6 +106,7 @@
             }
         </section>
         <section class="content-panel mb-4">
+            @* KRAV G4c G5 – visa tidigare erfarenheter. *@
             <h2>Experience</h2>
             @if (Model.Profile.Experiences.Count == 0)
             {
@@ -126,6 +126,7 @@
             }
         </section>
         <section class="content-panel">
+            @* KRAV G5 G7 – visa valda projekt via ProjectMemberships. *@
             <h2>Projects</h2>
             @if (Model.Profile.Projects.Count == 0)
             {

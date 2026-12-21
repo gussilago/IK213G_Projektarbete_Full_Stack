@@ -20,6 +20,6 @@ public class Message
     public DateTime SentAtUtc { get; set; } = DateTime.UtcNow;
     public DateTime? ReadAtUtc { get; set; }
 
-    public Profile Recipient { get; set; } = null!;
-    public Profile? Sender { get; set; }
+    public virtual Profile Recipient { get; set; } = null!;
+    public virtual Profile? Sender { get; set; }
 }

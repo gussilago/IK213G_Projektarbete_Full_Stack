@@ -1,8 +1,7 @@
 @model CVSite.Web.ViewModels.Profile.ProfileImageInputModel
-@* G4d: multipart/form-data behövs när formuläret innehåller en fil. Bildmetadata valideras i ViewModel; faktisk filtyp och ägare kontrolleras senare i Business. *@
+@* G4d: multipart/form-data behövs när formuläret innehåller en fil. Bildmetadata valideras i ViewModel; filens faktiska format, läsbarhet och ägare kontrolleras i Business. *@
 @{
     ViewData["Title"] = "Edit profile picture";
-    var demo = ViewData["IsDemo"] is true ? "true" : null;
 }
 <div class="page-heading">
     <h1 class="page-title">Edit profile picture</h1>
@@ -19,18 +18,18 @@
             <p class="mb-0 text-muted">No picture available.</p>
         }
     </div>
+    @* KRAV G4d – multipart/form-data gör att filens bytes kan överföras. accept är ett valhjälpmedel i webbläsaren; servern kontrollerar filen. *@
     <form asp-action="EditImage" method="post" enctype="multipart/form-data">
         <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
         <div class="mb-4">
             <label asp-for="Image" class="form-label"></label>
             <input asp-for="Image" class="form-control" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" />
             <span asp-validation-for="Image" class="text-danger"></span>
-            <p class="form-text">Choose a JPEG, PNG or WebP image up to 5 MB.</p>
+            <p class="form-text">Choose a JPEG, PNG or WebP image up to 5 MB and 16 megapixels.</p>
         </div>
-        @* Första storleks- och formatkontrollen finns i ViewModel. TODO G4d: Validera filens faktiska innehåll och ägarskap i Business före lagring; aktivera sedan uppladdning. *@
         <div class="form-actions">
-            <button type="submit" class="btn btn-primary" disabled>Upload</button>
-            <a class="btn btn-outline-secondary" asp-action="Edit" asp-route-preview="@demo">Cancel</a>
+            <button type="submit" class="btn btn-primary">Upload</button>
+            <a class="btn btn-outline-secondary" asp-action="Edit">Cancel</a>
         </div>
     </form>
 </section>

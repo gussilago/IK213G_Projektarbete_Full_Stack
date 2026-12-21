@@ -10,6 +10,8 @@ namespace CVSite.Data;
 // Data: länken till SQL Server. IdentityDbContext ärver DbContext och lägger till Identitys tabeller.
 // Varje DbSet används för LINQ-frågor och ändringar av en entitetstyp. En scoped kontext delas av
 // Identity, repositories och IUnitOfWork under samma begäran; kontexten spårar ändringar åt EF.
+// TEKNIK DbContext – EF håller reda på nya, ändrade och borttagna entiteter till SaveChangesAsync. Scoped livstid ger en gemensam kontext per HTTP-begäran.
+// TEKNIK async/await – kontexten används sekventiellt inom begäran. Väntan på SQL kan ske asynkront, men parallella frågor i samma DbContext ska undvikas.
 public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IUnitOfWork
 {
     public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) : base(options)

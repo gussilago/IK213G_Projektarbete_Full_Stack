@@ -3,6 +3,8 @@ using CVSite.Business.DTOs;
 namespace CVSite.Business.Interfaces;
 
 // Business: kontrakt för CV, profilinformation och bilder. Web lämnar användar-ID från serverns autentisering och tjänsten kontrollerar åtkomst per post.
+// KRAV G4b G4c G4d G5 G6 G7 VG3 – Web skickar Identity-ID och DTO:er; tjänsten ansvarar för validering och åtkomst.
+// TEKNIK CancellationToken – valfri parameter som kan skickas vidare från Web till Data. Profil-actions använder för närvarande standardvärdet, medan RegisterModel uttryckligen skickar RequestAborted.
 public interface IProfileService
 {
     // G5–G7: currentUserId är null för anonym; returnerar bara tillgänglig aktiv profils CV.

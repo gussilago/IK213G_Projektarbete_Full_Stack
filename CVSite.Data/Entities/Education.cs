@@ -4,6 +4,7 @@ namespace CVSite.Data.Entities;
 
 // Data: en utbildningspost för en profil (G4c och G5). ProfileId är den främmande nyckeln.
 // Båda datum är valfria. Web och Business ska kontrollera datumintervallet före sparande.
+// KRAV G4c G5 VG7 – utbildning hör till en profil. Valfria datum gör att odaterad eller pågående utbildning kan lagras.
 public class Education
 {
     public int Id { get; set; }
@@ -20,5 +21,5 @@ public class Education
 
     public DateTime? StartDate { get; set; }
     public DateTime? EndDate { get; set; }
-    public Profile Profile { get; set; } = null!;
+    public virtual Profile Profile { get; set; } = null!;
 }

@@ -11,6 +11,7 @@ public class ProjectMembershipConfiguration : IEntityTypeConfiguration<ProjectMe
     public void Configure(EntityTypeBuilder<ProjectMembership> builder)
     {
         // EF anropar metoden när ApplicationDbContext bygger databasmodellen.
+        // KRAV G5 G7 – kopplingstabellen binder samman profiler och projekt. Lazy loading följer dessa relationer när CV:t byggs.
         builder.HasKey(membership => new { membership.ProjectId, membership.ProfileId });
         builder.HasOne(membership => membership.Project)
             .WithMany(project => project.Members)

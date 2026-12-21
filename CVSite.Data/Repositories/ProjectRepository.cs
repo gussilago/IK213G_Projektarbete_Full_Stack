@@ -37,10 +37,13 @@ public class ProjectRepository : RepositoryBase<Project>, IProjectRepository
         throw new NotImplementedException();
     }
 
-    public Task<IReadOnlyList<Project>> GetCreatedByProfileAsync(int profileId, CancellationToken cancellationToken = default)
+    // KRAV VG7 – filtrera på CreatedByProfileId för export av egna skapade projekt. Läsningen är spårningsfri eftersom exporten inte ändrar projekten.
+    public async Task<IReadOnlyList<Project>> GetCreatedByProfileAsync(int profileId, CancellationToken cancellationToken = default)
     {
-        // TODO VG7: Filtrera projekten på CreatedByProfileId och hämta titel, beskrivning och datum för exporten.
-        throw new NotImplementedException();
+        return await Context.Projects.AsNoTracking()
+            .Where(project => project.CreatedByProfileId == profileId)
+            .OrderBy(project => project.CreatedAtUtc)
+            .ToListAsync(cancellationToken);
     }
 
     public Task<IReadOnlyList<ProjectMembership>> GetMembershipsAsync(int profileId, CancellationToken cancellationToken = default)

@@ -1,15 +1,16 @@
 @model CVSite.Web.ViewModels.Profile.EducationInputModel
-@* G4c: samma formulär används för tillägg och ändring. Tag Helpers binder utbildningsfälten och visar Data Annotations-fel. TODO: Aktivera Spara efter validering och lagring via Business. *@
+@* G4c: samma formulär används för tillägg och ändring. Tag Helpers binder utbildningsfälten och visar Data Annotations-fel. *@
 @{
-    var demo = ViewData["IsDemo"] is true ? "true" : null;
     var formAction = ViewData["FormAction"] as string;
 }
 <div class="page-heading">
     <h1 class="page-title">@ViewData["Title"]</h1>
 </div>
 <section class="content-panel editor-panel">
+    @* KRAV G4c – samma formulär används för att lägga till eller redigera utbildning. Controllern väljer POST-action och visar serverns valideringsfel. *@
     <form asp-action="@formAction" method="post">
         <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+        @* TEKNIK model binding – dold Id skickas tillbaka vid redigering men är inte ett bevis på ägarskap. Business gör kontrollen mot aktuell Identity-profil. *@
         <input asp-for="Id" type="hidden" />
         <div class="mb-3">
             <label asp-for="Institution" class="form-label">Institution</label>
@@ -37,10 +38,9 @@
             <span asp-validation-for="EndDate" class="text-danger"></span>
         </div>
         <p class="form-text">Leave the end date empty for an ongoing entry.</p>
-        @* TODO: Validera datumintervall i Business före sparande. *@
         <div class="form-actions">
             <button type="submit" class="btn btn-primary" disabled>Save</button>
-            <a class="btn btn-outline-secondary" asp-action="Edit" asp-route-preview="@demo">Cancel</a>
+            <a class="btn btn-outline-secondary" asp-action="Edit">Cancel</a>
         </div>
     </form>
 </section>

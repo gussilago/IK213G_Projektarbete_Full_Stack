@@ -1,29 +1,35 @@
 using CVSite.Data.Entities;
 using CVSite.Data.Interfaces;
+using CVSite.Data.Queries;
 using Microsoft.EntityFrameworkCore;
 
 namespace CVSite.Data.Repositories;
 
-// Data: samlar profilfrågor. Enkla uppslag laddar grundentiteten, medan CV-frågan ska hämta de relationer som krävs för vyn.
+// Data: samlar profilfrågor. Lazy loading hämtar virtuella navigationsegenskaper när Business använder dem.
+// KRAV G4b G4c G4d G5 G6 G7 VG3 – profiluppslag, CV-relationer och bilder.
+// TEKNIK EF Core – repositoryt bygger LINQ-frågor. Async-metoder kör SQL-frågorna asynkront och CancellationToken förs vidare till EF.
 public class ProfileRepository : RepositoryBase<Profile>, IProfileRepository
 {
     public ProfileRepository(ApplicationDbContext context) : base(context)
     {
     }
 
+    // TEKNIK FindAsync – grunduppslag på primärnyckel. Tjänsten behöver göra synlighetskontroll när informationen används för CV-visning.
     public async Task<Profile?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
     {
         // FindAsync hämtar på primärnyckeln och kan återanvända en redan spårad entitet.
-        // Den garanterar inte laddning av User, Skills eller andra navigationer. Åtkomst kontrolleras i Business.
+        // Navigationer som User och Skills laddas vid åtkomst genom lazy loading. Business kontrollerar åtkomst.
         return await Context.Profiles.FindAsync(new object[] { id }, cancellationToken);
     }
 
+    // KRAV G3 – koppla Identity-användarens UserId till den unika profilraden.
     public Task<Profile?> GetByUserIdAsync(string userId, CancellationToken cancellationToken = default)
     {
         // UserId är unikt, därför kan SingleOrDefaultAsync returnera högst en profil. Används för kontokoppling.
         return Context.Profiles.SingleOrDefaultAsync(profile => profile.UserId == userId, cancellationToken);
     }
 
+    // KRAV G4b G4c G4d VG3 – uppslag av en aktiv ägare via Identity-ID, med aktivitetskontrollen i SQL.
     public Task<Profile?> GetActiveByUserIdAsync(string userId, CancellationToken cancellationToken = default)
     {
         // EF översätter User.IsActive till SQL utan att User-navigationen behöver laddas.
@@ -31,24 +37,32 @@ public class ProfileRepository : RepositoryBase<Profile>, IProfileRepository
         return Context.Profiles.SingleOrDefaultAsync(profile => profile.UserId == userId && profile.User.IsActive, cancellationToken);
     }
 
-    public Task<IReadOnlyList<Profile>> GetPublicAsync(int count, CancellationToken cancellationToken = default)
+    // KRAV G1 G6 VG3 – startsidans urval består alltid av aktiva, offentliga profiler. Take begränsar antalet i SQL innan ToListAsync.
+    public async Task<IReadOnlyList<Profile>> GetPublicAsync(int count, CancellationToken cancellationToken = default)
     {
-        // TODO G1: Börja med Context.Profiles.PublicProfiles(), sortera och Take(count). Välj de profilfält korten behöver utan bildbytes eller Identity-data.
-        throw new NotImplementedException();
+        // Startsidan använder alltid aktiva och offentliga profiler, även för inloggade.
+        return await Context.Profiles.PublicProfiles()
+            .AsNoTracking()
+            .OrderByDescending(profile => profile.CreatedAtUtc)
+            .ThenByDescending(profile => profile.Id)
+            .Take(count)
+            .ToListAsync(cancellationToken);
     }
 
-    public Task<IReadOnlyList<Profile>> GetVisibleAsync(bool isAuthenticated, CancellationToken cancellationToken = default)
+    // KRAV G6 G7 VG3 – synliga profiler för anonym respektive inloggad besökare. AsNoTracking används eftersom listan ska läsas, inte ändras.
+    public async Task<IReadOnlyList<Profile>> GetVisibleAsync(bool isAuthenticated, CancellationToken cancellationToken = default)
     {
-        // TODO G6/G7/G10/G12/VG3: Använd Context.Profiles.VisibleTo(isAuthenticated) innan ToListAsync.
-        // Hämta grunduppgifter utan Skills, User eller bildbytes.
-        throw new NotImplementedException();
+        return await Context.Profiles.VisibleTo(isAuthenticated)
+            .AsNoTracking()
+            .ToListAsync(cancellationToken);
     }
 
+    // KRAV G6 G7 VG1 VG3 – en profils ID kombineras med det gemensamma filtret innan grunduppgifterna lämnas till Business.
     public Task<Profile?> GetVisibleByIdAsync(int id, bool isAuthenticated, CancellationToken cancellationToken = default)
     {
-        // TODO G6/G7/G11/VG1: Använd Context.Profiles.VisibleTo(isAuthenticated) och FirstOrDefaultAsync med profilens ID.
-        // Aktiv status och synlighet filtreras i SQL. Inga navigationer behöver laddas för detta grunduppslag.
-        throw new NotImplementedException();
+        return Context.Profiles.VisibleTo(isAuthenticated)
+            .AsNoTracking()
+            .SingleOrDefaultAsync(profile => profile.Id == id, cancellationToken);
     }
 
     public Task<Profile?> GetVisibleWithSkillsByIdAsync(int id, bool isAuthenticated, CancellationToken cancellationToken = default)
@@ -65,33 +79,31 @@ public class ProfileRepository : RepositoryBase<Profile>, IProfileRepository
         throw new NotImplementedException();
     }
 
+    // KRAV G4c G5 G7 – hämta en synlig profil vars CV-relationer kan laddas när Business använder dem.
     public Task<Profile?> GetWithCvAsync(int id, bool isAuthenticated, CancellationToken cancellationToken = default)
     {
-        // TODO G5/G7: Använd VisibleTo och filtrera på profil-ID. Ladda Skills, Education, Experiences
-        // och ProjectMemberships.Project med Include/ThenInclude. Bildförekomst hämtas separat via HasImageAsync.
-        // Aktiv status filtreras i SQL utan att ladda Identity-entiteten. Business kontrollerar separat ägarskap.
-        throw new NotImplementedException();
+        // TEKNIK lazy loading – hämta profilen först och låt EF hämta Skills, Education, Experiences och ProjectMemberships vid åtkomst.
+        // Kontexten spårar entiteten under begäran. Bildbytes hämtas separat och endast vid behov.
+        return Context.Profiles.VisibleTo(isAuthenticated)
+            .SingleOrDefaultAsync(profile => profile.Id == id, cancellationToken);
     }
 
+    // KRAV G4d G5 – AnyAsync testar bildförekomst i SQL utan att hämta den stora byte-arrayen.
     public Task<bool> HasImageAsync(int profileId, CancellationToken cancellationToken = default)
     {
-        // TODO G4d/G5: Använd Context.ProfileImages.AnyAsync med ProfileId.
-        // Den frågan kontrollerar bara om en bild finns och hämtar inga bildbytes.
-        throw new NotImplementedException();
+        return Context.ProfileImages.AnyAsync(image => image.ProfileId == profileId, cancellationToken);
     }
 
+    // KRAV G4d G5 G6 G7 – hämta bildens bytes eller spårade bildrad efter Business ägar- eller synlighetskontroll.
     public Task<ProfileImage?> GetImageAsync(int profileId, CancellationToken cancellationToken = default)
     {
-        // TODO G4d/G5–G7: Hämta bildentiteten via ProfileId med SingleOrDefaultAsync.
-        // Behåll EF:s ändringsspårning så att en befintlig bild kan uppdateras. Business kontrollerar åtkomst före anropet.
-        throw new NotImplementedException();
+        return Context.ProfileImages.SingleOrDefaultAsync(image => image.ProfileId == profileId, cancellationToken);
     }
 
+    // KRAV G4d – lägg till bildraden i EF:s ändringsspårning. IUnitOfWork sparar den först efter tjänstens validering.
     public void AddImage(ProfileImage image)
     {
-        // TODO G4d: Lägg till den nya bildentiteten i Context.ProfileImages efter Business ägar- och innehållskontroll.
-        // Vid uppdatering tilldelas nya värden till befintlig spårad bild. IUnitOfWork sparar båda fallen.
-        throw new NotImplementedException();
+        Context.ProfileImages.Add(image);
     }
 
     public Task<IReadOnlyList<Profile>> SearchAsync(string? name, string? normalizedSkill, bool isAuthenticated, CancellationToken cancellationToken = default)
