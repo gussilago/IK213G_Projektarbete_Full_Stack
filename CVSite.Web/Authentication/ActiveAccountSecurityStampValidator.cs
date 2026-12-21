@@ -20,6 +20,7 @@ public class ActiveAccountSecurityStampValidator : SecurityStampValidator<Applic
     {
     }
 
+    // KRAV VG3 – verifiera aktivitetsstatus även för redan utfärdade cookies. En gammal session får inte ge åtkomst när kontot avaktiverats.
     public override async Task ValidateAsync(CookieValidatePrincipalContext context)
     {
         // Hämta användaren från databasen med den identitet som finns i cookien.
@@ -41,6 +42,7 @@ public class ActiveAccountSecurityStampValidator : SecurityStampValidator<Applic
         }
 
         // Identity kontrollerar fortfarande security stamp och förnyar cookien enligt sina ordinarie regler.
+        // TEKNIK security stamp – Identitys identifierare kan ändras vid kontohändelser. Den normala cookievalideringen körs fortfarande för aktiva konton.
         await base.ValidateAsync(context);
     }
 }

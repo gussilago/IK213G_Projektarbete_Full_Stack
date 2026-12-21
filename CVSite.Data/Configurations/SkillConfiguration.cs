@@ -11,6 +11,7 @@ public class SkillConfiguration : IEntityTypeConfiguration<Skill>
     public void Configure(EntityTypeBuilder<Skill> builder)
     {
         // EF anropar metoden när ApplicationDbContext bygger databasmodellen.
+        // KRAV G4c VG6 – affärsregel och unikt index samverkar för att förhindra dubbletter inom en profil och förenkla kompetenssökning.
         builder.HasIndex(skill => new { skill.ProfileId, skill.NormalizedName }).IsUnique();
         builder.HasIndex(skill => skill.NormalizedName);
         builder.HasOne(skill => skill.Profile)

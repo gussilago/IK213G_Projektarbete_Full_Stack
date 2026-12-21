@@ -6,5 +6,6 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\CVSite.Data\CVSite.Data.csproj" />
+    <PackageReference Include="SkiaSharp" Version="4.159.0" />
   </ItemGroup>
 </Project>

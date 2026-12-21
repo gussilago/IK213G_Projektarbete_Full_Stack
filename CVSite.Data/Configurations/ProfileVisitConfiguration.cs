@@ -11,6 +11,7 @@ public class ProfileVisitConfiguration : IEntityTypeConfiguration<ProfileVisit>
     public void Configure(EntityTypeBuilder<ProfileVisit> builder)
     {
         // EF anropar metoden när ApplicationDbContext bygger databasmodellen.
+        // KRAV VG1 VG2 – databasindexet garanterar unikhet även om två HTTP-anrop hinner kontrollera samma besök före sparandet.
         builder.HasIndex(visit => new { visit.ProfileId, visit.VisitorKey }).IsUnique();
         builder.HasOne(visit => visit.Profile)
             .WithMany()

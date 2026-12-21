@@ -1,6 +1,7 @@
 namespace CVSite.Business.DTOs;
 
 // Business: överför en utbildningsposts CV-fält mellan tjänst och Web. Id används vid framtida redigering; profiltillhörigheten fastställs på servern.
+// KRAV G4c G5 VG7 – utbildningsfält delas mellan editor, CV och export utan ägarens främmande nyckel.
 public class EducationDto
 {
     public int Id { get; set; }

@@ -14,9 +14,10 @@ public class Project
     [Required, StringLength(2000)]
     public string Description { get; set; } = string.Empty;
 
+    // KRAV VG7 – skaparfältet används för att hitta de egna skapade projekten vid export, oberoende av projektmedlemskap.
     public int CreatedByProfileId { get; set; }
     public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
 
-    public Profile CreatedByProfile { get; set; } = null!;
-    public ICollection<ProjectMembership> Members { get; set; } = new List<ProjectMembership>();
+    public virtual Profile CreatedByProfile { get; set; } = null!;
+    public virtual ICollection<ProjectMembership> Members { get; set; } = new List<ProjectMembership>();
 }

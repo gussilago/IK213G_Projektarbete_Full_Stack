@@ -4,6 +4,7 @@ namespace CVSite.Data.Entities;
 
 // Data: CV-profilen innehåller personuppgifter medan ApplicationUser sköter inloggningen.
 // UserId kopplar dem en-till-en. IsPrivate är true från början för att nya profiler inte ska visas offentligt.
+// KRAV G4b G4c G4d G5 G6 G7 VG3 – profilens kontaktfält, CV-relationer och synlighet i en egen entitet från Identity-kontot.
 public class Profile
 {
     public int Id { get; set; }
@@ -29,10 +30,12 @@ public class Profile
     public bool IsPrivate { get; set; } = true;
     public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
 
-    public ApplicationUser User { get; set; } = null!;
-    public ICollection<Skill> Skills { get; set; } = new List<Skill>();
-    public ICollection<Education> Education { get; set; } = new List<Education>();
-    public ICollection<Experience> Experiences { get; set; } = new List<Experience>();
-    public ICollection<ProjectMembership> ProjectMemberships { get; set; } = new List<ProjectMembership>();
-    public ProfileImage? ProfileImage { get; set; }
+    // TEKNIK EF-navigationer och lazy loading – virtual gör att EF kan hämta relationerna först när egenskaperna används.
+    // Exempel: profile.Skills laddar kompetenserna vid första åtkomsten medan DbContext fortfarande är aktiv.
+    public virtual ApplicationUser User { get; set; } = null!;
+    public virtual ICollection<Skill> Skills { get; set; } = new List<Skill>();
+    public virtual ICollection<Education> Education { get; set; } = new List<Education>();
+    public virtual ICollection<Experience> Experiences { get; set; } = new List<Experience>();
+    public virtual ICollection<ProjectMembership> ProjectMemberships { get; set; } = new List<ProjectMembership>();
+    public virtual ProfileImage? ProfileImage { get; set; }
 }

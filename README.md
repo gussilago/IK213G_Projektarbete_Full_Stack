@@ -45,7 +45,7 @@ The seed command creates their CVs, projects, messages and visitor records. Unti
 - `CVSite.Business` – services, DTOs and business logic.
 - `CVSite.Data` – entities, repositories, DbContext and migrations.
 
-We use .NET 10, EF Core, SQL Server and Bootstrap. Code and interface text are in English; explanatory code comments are in Swedish.
+We use .NET 10, EF Core 10.0.16 with the Microsoft.EntityFrameworkCore.Proxies package for lazy loading, SQL Server and Bootstrap. SkiaSharp 4.159.0 validates uploaded JPEG, PNG and WebP profile pictures. Code and interface text are in English; explanatory code comments are in Swedish.
 
 ## Project requirements
 

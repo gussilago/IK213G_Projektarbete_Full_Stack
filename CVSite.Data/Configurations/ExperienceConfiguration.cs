@@ -11,6 +11,7 @@ public class ExperienceConfiguration : IEntityTypeConfiguration<Experience>
     public void Configure(EntityTypeBuilder<Experience> builder)
     {
         // EF anropar metoden när ApplicationDbContext bygger databasmodellen.
+        // KRAV G4c G5 – en profil kan ha flera arbetslivserfarenheter. ProfileId krävs, vilket ger en tydlig ägare för redigering och borttagning.
         builder.HasOne(experience => experience.Profile)
             .WithMany(profile => profile.Experiences)
             .HasForeignKey(experience => experience.ProfileId)

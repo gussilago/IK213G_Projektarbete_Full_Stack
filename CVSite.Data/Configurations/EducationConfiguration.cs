@@ -11,6 +11,7 @@ public class EducationConfiguration : IEntityTypeConfiguration<Education>
     public void Configure(EntityTypeBuilder<Education> builder)
     {
         // EF anropar metoden när ApplicationDbContext bygger databasmodellen.
+        // KRAV G4c G5 – obligatorisk en-till-många-relation. När en spårad utbildning tas bort från den egna samlingen kan EF radera posten vid SaveChanges.
         builder.HasOne(education => education.Profile)
             .WithMany(profile => profile.Education)
             .HasForeignKey(education => education.ProfileId)

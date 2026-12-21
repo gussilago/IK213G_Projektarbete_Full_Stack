@@ -6,6 +6,7 @@ namespace CVSite.Web.ViewModels.Profile;
 
 // Web: kombinerar personformuläret (G4b/G6) med separata visningslistor för CV och projekt.
 // BindNever hindrar formuläret från att tilldela serverns visningsfält och samlingar. Mappa endast personfält till ProfileEditDto.
+// KRAV G4b G4c G4d G6 – samma vy presenterar kontaktformulär och egna CV-listor, men endast formulärets redigerbara fält binds.
 public class ProfileEditViewModel
 {
     [BindNever]

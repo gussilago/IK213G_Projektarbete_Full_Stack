@@ -63,6 +63,7 @@ public class RegisterModel : PageModel
         SetReturnUrl(returnUrl);
     }
 
+    // KRAV G3 – skapa Identity-konto och privat CV-profil genom AccountService efter formulärets validering.
     public async Task<IActionResult> OnPostAsync(string? returnUrl = null)
     {
         // Registreringens POST börjar med att kontrollera samma lokala returadress som vid GET.
@@ -74,6 +75,7 @@ public class RegisterModel : PageModel
         }
 
         // Tilldela de tillåtna formulärfälten till en DTO för överföring till Business.
+        // TEKNIK CancellationToken – RequestAborted signalerar när HTTP-begäran avbryts, till exempel när klienten kopplar från. AccountService skickar token till EF-sparandet och transaktionen.
         var result = await _accountService.RegisterAsync(new RegistrationInputDto
         {
             Email = Input.Email,
@@ -94,8 +96,11 @@ public class RegisterModel : PageModel
         }
 
         // Inloggning sker först efter att konto och profil har sparats och transaktionen har bekräftats.
-        var user = await _userManager.FindByEmailAsync(Input.Email.Trim())
-            ?? throw new InvalidOperationException("The registered account could not be found.");
+        var user = await _userManager.FindByEmailAsync(Input.Email.Trim());
+        if (user == null)
+        {
+            throw new InvalidOperationException("The registered account could not be found.");
+        }
 
         await _signInManager.SignInAsync(user, isPersistent: false);
         _logger.LogInformation("An account was registered.");

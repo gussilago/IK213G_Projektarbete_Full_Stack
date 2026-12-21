@@ -4,6 +4,7 @@ namespace CVSite.Data.Entities;
 
 // Data: en arbetslivserfarenhet i profilens CV (G4c och G5). Varje profil kan ha flera poster.
 // Datum kan lämnas öppna, exempelvis när arbetet fortfarande pågår.
+// KRAV G4c G5 VG7 – arbetslivserfarenhet hör till en profil med obligatoriska namn- och befattningsfält.
 public class Experience
 {
     public int Id { get; set; }
@@ -20,5 +21,5 @@ public class Experience
 
     public DateTime? StartDate { get; set; }
     public DateTime? EndDate { get; set; }
-    public Profile Profile { get; set; } = null!;
+    public virtual Profile Profile { get; set; } = null!;
 }

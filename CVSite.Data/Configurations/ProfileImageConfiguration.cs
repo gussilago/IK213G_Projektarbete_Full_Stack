@@ -11,6 +11,7 @@ public class ProfileImageConfiguration : IEntityTypeConfiguration<ProfileImage>
     public void Configure(EntityTypeBuilder<ProfileImage> builder)
     {
         // EF anropar metoden när ApplicationDbContext bygger databasmodellen.
+        // KRAV G4d – varbinary(max) lagrar filens bytes i SQL Server. En-till-en-relationen med ProfileId begränsar varje profil till en bild.
         builder.Property(image => image.ImageData).HasColumnType("varbinary(max)");
         builder.HasOne(image => image.Profile)
             .WithOne(profile => profile.ProfileImage)

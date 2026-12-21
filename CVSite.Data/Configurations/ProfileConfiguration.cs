@@ -11,6 +11,7 @@ public class ProfileConfiguration : IEntityTypeConfiguration<Profile>
     public void Configure(EntityTypeBuilder<Profile> builder)
     {
         // EF anropar metoden när ApplicationDbContext bygger databasmodellen.
+        // KRAV G3 G4b VG3 – den unika främmande nyckeln ger en profil per Identity-konto. Restrict vid fysisk radering skyddar profildata.
         builder.HasIndex(profile => profile.UserId).IsUnique();
         builder.HasOne(profile => profile.User)
             .WithOne(user => user.Profile)
