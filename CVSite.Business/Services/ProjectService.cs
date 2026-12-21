@@ -3,6 +3,7 @@ using CVSite.Business.Interfaces;
 using CVSite.Data.Entities;
 using CVSite.Data.Interfaces;
 using CVSite.Data.Repositories;
+using System.ComponentModel.DataAnnotations;
 
 namespace CVSite.Business.Services;
 
@@ -24,7 +25,7 @@ public class ProjectService : IProjectService
     public async Task<IReadOnlyList<ProjectSummaryDto>> GetProjectsAsync(CancellationToken cancellationToken = default)
     {
         // TODO G10: Anropa IProjectRepository.GetAllAsync och mappa respektive projekt till ProjectSummaryDto. Deltagarlistor hämtas separat vid detaljvisning.
-        IReadOnlyList<Project> projects = await _projectRepository.GetAllAsync();
+        IReadOnlyList<Project> projects = await _projectRepository.GetAllAsync(cancellationToken);
         IReadOnlyList<ProjectSummaryDto> dtos = projects.Select(p => new ProjectSummaryDto
         {
             Id = p.Id,
@@ -38,10 +39,10 @@ public class ProjectService : IProjectService
 
     public async Task<ProjectDetailsDto?> GetDetailsAsync(int projectId, string? currentUserId, CancellationToken cancellationToken = default)
     {
-        Profile? visitorProfile = currentUserId is null ? null : await _profileRepository.GetActiveByUserIdAsync(currentUserId);
-        bool isAuthenticated = currentUserId is not null;
+        Profile? visitorProfile = currentUserId is null ? null : await _profileRepository.GetActiveByUserIdAsync(currentUserId, cancellationToken);
+        bool isAuthenticated = visitorProfile is not null;
 
-        Project? project = await _projectRepository.GetWithVisibleParticipantsAsync(projectId, isAuthenticated);
+        Project? project = await _projectRepository.GetWithVisibleParticipantsAsync(projectId, isAuthenticated, cancellationToken);
 
         if (project is null) return null;
 
@@ -83,8 +84,8 @@ public class ProjectService : IProjectService
 
         Project project = new Project
         {
-            Title = input.Title,
-            Description = input.Description,
+            Title = RequiredText(input.Title, 100, "Title"),
+            Description = RequiredText(input.Description, 2000, "Description"),
             CreatedByProfileId = profile.Id,
             CreatedAtUtc = DateTime.UtcNow,
         };
@@ -119,5 +120,14 @@ public class ProjectService : IProjectService
     {
         // TODO G4e: Hämta egen aktiv profil, validera att ID:n är positiva och motsvarar befintliga projekt. Hämta profilens aktuella medlemskap, lägg till eller ta bort enbart dess kopplingar efter jämförelse. Spara sammanhörande ändringar genom IUnitOfWork.
         throw new NotImplementedException();
+    }
+
+    private static string RequiredText(string? value, int maxLength, string fieldName)
+    {
+        if (string.IsNullOrWhiteSpace(value) || value.Trim().Length > maxLength)
+        {
+            throw new ValidationException($"{fieldName} must contain 1 to {maxLength} characters.");
+        }
+        return value.Trim();
     }
 }

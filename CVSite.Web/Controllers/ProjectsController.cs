@@ -26,11 +26,6 @@ public class ProjectsController : Controller
     public async Task<IActionResult> Index(bool preview = false)
     {
         var model = new ProjectListViewModel();
-        if (DevelopmentPreviewData.Prepare(_environment, preview, ViewData, "Project data is not connected yet."))
-        {
-            model.Projects = DevelopmentPreviewData.Projects();
-        }
-
         model.Projects = (await _projectService.GetProjectsAsync()).ToList();
 
         return View(model);
@@ -40,21 +35,10 @@ public class ProjectsController : Controller
     public async Task<IActionResult> Details(int? id, bool preview = false)
     {
         var model = new ProjectDetailsViewModel();
-        if (DevelopmentPreviewData.Prepare(_environment, preview, ViewData, "Project details and participants are not loaded yet."))
-        {
-            var projects = DevelopmentPreviewData.Projects();
-            var selectedProject = projects.FirstOrDefault(item => item.Id == id);
-            model.Project.Project = selectedProject ?? projects[0];
-            model.Project.Participants = DevelopmentPreviewData.Profiles();
-            // Projekt 1 illustrerar ägarens redigeringslänk i syntetisk preview.
-            // Verkligt ägarskap avgörs senare i Business, aldrig genom detta ID.
-            model.Project.CanEdit = User.Identity?.IsAuthenticated == true && model.Project.Project.Id == 1;
-        }
 
         if (id is null) return NotFound();
 
         string? currentUserId = GetCurrentUserID();
-        if (currentUserId is null) return Challenge();
 
         ProjectDetailsDto? dto = await _projectService.GetDetailsAsync(id.Value, currentUserId);
         if (dto is null) return NotFound();
@@ -67,7 +51,6 @@ public class ProjectsController : Controller
     public IActionResult Create(bool preview = false)
     {
         // G8: GET visar tom återanvändbar Editor. Authorize krävs för att skapa ett projekt; POST ska anropa IProjectService.
-        DevelopmentPreviewData.Prepare(_environment, preview, ViewData, Unavailable);
         ViewData["Title"] = "Create project";
         ViewData["FormAction"] = nameof(Create);
         return View("Editor", new ProjectInputModel());
