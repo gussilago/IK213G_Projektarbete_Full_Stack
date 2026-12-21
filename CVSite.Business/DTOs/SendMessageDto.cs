@@ -1,6 +1,6 @@
 namespace CVSite.Business.DTOs;
 
-// Business: innehåll och mottagare för G11. AnonymousSenderName används endast utan inloggning. Tjänsten får den autentiserade avsändarens ID separat.
+// KRAV G11 – innehåll och mottagare överförs till Business. AnonymousSenderName används endast utan inloggning. Tjänsten får den autentiserade avsändarens Identity-ID separat.
 public class SendMessageDto
 {
     public int RecipientProfileId { get; set; }

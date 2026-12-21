@@ -2,7 +2,7 @@ using CVSite.Business.DTOs;
 
 namespace CVSite.Web.ViewModels.Messages;
 
-// Web: återanvändbar bekräftelsevy för VG4. MessageId anger begärd post, och Message är valfritt tills en behörig inkorgspost har hämtats.
+// KRAV VG4 – bekräftelsevyn får meddelandets ID och uppgifter först efter Business mottagarkontroll. Ägarskapet kontrolleras på nytt vid POST.
 public class DeleteMessageViewModel
 {
     public int? MessageId { get; set; }

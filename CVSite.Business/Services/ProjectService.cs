@@ -24,7 +24,7 @@ public class ProjectService : IProjectService
 
     public async Task<IReadOnlyList<ProjectSummaryDto>> GetProjectsAsync(CancellationToken cancellationToken = default)
     {
-        // TODO G10: Anropa IProjectRepository.GetAllAsync och mappa respektive projekt till ProjectSummaryDto. Deltagarlistor hämtas separat vid detaljvisning.
+        // KRAV G10 Web API – mappa projektöversikter. Deltagarlistor hämtas separat vid detaljvisning.
         IReadOnlyList<Project> projects = await _projectRepository.GetAllAsync(cancellationToken);
         IReadOnlyList<ProjectSummaryDto> dtos = projects.Select(p => new ProjectSummaryDto
         {
@@ -70,10 +70,22 @@ public class ProjectService : IProjectService
         return dto;
     }
 
-    public Task<ProjectSummaryDto?> GetLatestAsync(CancellationToken cancellationToken = default)
+    // KRAV G1 Web API – samma projektöversikt kan användas av startsidan och API:t.
+    public async Task<ProjectSummaryDto?> GetLatestAsync(CancellationToken cancellationToken = default)
     {
-        // TODO G1: Anropa IProjectRepository.GetLatestAsync och mappa översikten eller returnera null.
-        throw new NotImplementedException();
+        var project = await _projectRepository.GetLatestAsync(cancellationToken);
+        if (project == null)
+        {
+            return null;
+        }
+
+        return new ProjectSummaryDto
+        {
+            Id = project.Id,
+            Title = project.Title,
+            Description = project.Description,
+            CreatedAtUtc = project.CreatedAtUtc
+        };
     }
 
     public async Task<int> CreateAsync(string userId, ProjectInputDto input, CancellationToken cancellationToken = default)

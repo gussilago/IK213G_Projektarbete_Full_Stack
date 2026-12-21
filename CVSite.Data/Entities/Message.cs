@@ -2,7 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace CVSite.Data.Entities;
 
-// Data: ett meddelande till en profil (G11, G13, G14 och VG4). Mottagaren finns alltid.
+// KRAV G11 G13 G14 VG4 VG3 – ett meddelande till en profil. Mottagaren finns alltid.
 // SenderProfileId kan vara null för anonyma. SenderName sparas för inkorgen och ReadAtUtc är null tills meddelandet lästs.
 public class Message
 {

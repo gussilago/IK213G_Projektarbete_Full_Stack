@@ -40,8 +40,12 @@ public class ProjectRepository : RepositoryBase<Project>, IProjectRepository
 
     public Task<Project?> GetLatestAsync(CancellationToken cancellationToken = default)
     {
-        // TODO G1: Sortera CreatedAtUtc och därefter Id fallande och returnera FirstOrDefaultAsync. Senast skapade projekt ska vara entydigt.
-        throw new NotImplementedException();
+        // KRAV G1 Web API – sortera även på ID så att resultatet är entydigt om två projekt skapats samtidigt.
+        return Context.Projects
+            .AsNoTracking()
+            .OrderByDescending(project => project.CreatedAtUtc)
+            .ThenByDescending(project => project.Id)
+            .FirstOrDefaultAsync(cancellationToken);
     }
 
     // KRAV VG7 – filtrera på CreatedByProfileId för export av egna skapade projekt. Läsningen är spårningsfri eftersom exporten inte ändrar projekten.

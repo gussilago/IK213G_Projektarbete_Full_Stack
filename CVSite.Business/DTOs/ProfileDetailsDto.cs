@@ -11,6 +11,8 @@ public class ProfileDetailsDto
     public bool HasProfileImage { get; set; }
     // KRAV VG2 VG7 – Business jämför Identity-ID med profilens UserId och fyller flaggan. Den styr vilka ägaruppgifter Web får visa.
     public bool IsOwner { get; set; }
+    // KRAV G11 – besökarens eget namn för meddelandeformuläret, hämtat från den aktiva profilen.
+    public string? MessageSenderName { get; set; }
     public List<SkillDto> Skills { get; set; } = new();
     public List<EducationDto> Education { get; set; } = new();
     public List<ExperienceDto> Experiences { get; set; } = new();

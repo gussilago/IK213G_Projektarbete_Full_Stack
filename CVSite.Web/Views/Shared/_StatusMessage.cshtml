@@ -1,6 +1,6 @@
 @model string
 
-@* Gemensam vy för information och framtida TempData-status efter POST/Redirect. Textens prefix väljer Bootstrap-färg och roll för tillgänglighet. *@
+@* Gemensam vy för information och TempData-status efter POST/Redirect. Textens prefix väljer Bootstrap-färg och roll för tillgänglighet. *@
 @if (!string.IsNullOrWhiteSpace(Model))
 {
     var isError = Model.StartsWith("Error", StringComparison.OrdinalIgnoreCase);

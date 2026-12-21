@@ -2,7 +2,7 @@ using CVSite.Business.DTOs;
 
 namespace CVSite.Web.ViewModels.Messages;
 
-// Web: lista av mottagna MessageDto-objekt. Business måste kontrollera mottagaren innan listan lämnas till vyn.
+// KRAV G13 VG3 – vyn får en lista av meddelanden efter Business kontroll av den aktiva mottagaren.
 public class InboxViewModel
 {
     public List<MessageDto> Messages { get; set; } = new();

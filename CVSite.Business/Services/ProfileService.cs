@@ -27,9 +27,10 @@ public class ProfileService : IProfileService
     public async Task<ProfileDetailsDto?> GetDetailsAsync(int profileId, string? currentUserId, CancellationToken cancellationToken = default)
     {
         // En inloggad besökare måste fortfarande ha en aktiv profil. Samma SQL-filter används för CV och bilder.
+        Profile? visitor = null;
         if (currentUserId != null)
         {
-            var visitor = await _profileRepository.GetActiveByUserIdAsync(currentUserId, cancellationToken);
+            visitor = await _profileRepository.GetActiveByUserIdAsync(currentUserId, cancellationToken);
             if (visitor == null)
             {
                 return null;
@@ -58,6 +59,11 @@ public class ProfileService : IProfileService
             HasProfileImage = await _profileRepository.HasImageAsync(profile.Id, cancellationToken),
             IsOwner = profile.UserId == currentUserId
         };
+        // KRAV G11 – återanvänd den aktiva besökarprofilen i formuläret utan en extra databasfråga.
+        if (visitor != null)
+        {
+            details.MessageSenderName = $"{visitor.FirstName} {visitor.LastName}";
+        }
 
         // KRAV G5 – profile.Skills, Education och Experiences hämtas automatiskt när respektive samling används.
         // Business mappar entiteterna till DTO:er medan DbContext är aktiv, så vyn behöver inte utlösa lazy loading.
