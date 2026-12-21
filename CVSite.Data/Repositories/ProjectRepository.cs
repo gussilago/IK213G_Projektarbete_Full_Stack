@@ -25,10 +25,11 @@ public class ProjectRepository : RepositoryBase<Project>, IProjectRepository
         throw new NotImplementedException();
     }
 
-    public Task<IReadOnlyList<Project>> GetAllAsync(CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<Project>> GetAllAsync(CancellationToken cancellationToken = default)
     {
         // TODO G10: Hämta projektlistans översiktsfält med ToListAsync efter lämplig sortering. Deltagare hämtas i detaljfrågan och filtreras med besökarens synlighetsregel.
-        throw new NotImplementedException();
+        //Klar
+        return await Context.Projects.OrderByDescending(p => p.CreatedAtUtc).ToListAsync(cancellationToken);
     }
 
     public Task<Project?> GetLatestAsync(CancellationToken cancellationToken = default)

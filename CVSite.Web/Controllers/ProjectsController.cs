@@ -23,14 +23,18 @@ public class ProjectsController : Controller
     }
 
     [HttpGet]
-    public IActionResult Index(bool preview = false)
+    public async Task<IActionResult> Index(bool preview = false)
     {
         // TODO G10: Anropa IProjectService.GetProjectsAsync, fyll ProjectListViewModel och returnera projektkatalogen.
+        //Klar
         var model = new ProjectListViewModel();
         if (DevelopmentPreviewData.Prepare(_environment, preview, ViewData, "Project data is not connected yet."))
         {
             model.Projects = DevelopmentPreviewData.Projects();
         }
+
+        model.Projects = (await _projectService.GetProjectsAsync()).ToList();
+
         return View(model);
     }
 

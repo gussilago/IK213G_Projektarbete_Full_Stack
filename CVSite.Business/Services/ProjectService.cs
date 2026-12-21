@@ -21,10 +21,19 @@ public class ProjectService : IProjectService
         _unitOfWork = unitOfWork;
     }
 
-    public Task<IReadOnlyList<ProjectSummaryDto>> GetProjectsAsync(CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<ProjectSummaryDto>> GetProjectsAsync(CancellationToken cancellationToken = default)
     {
         // TODO G10: Anropa IProjectRepository.GetAllAsync och mappa respektive projekt till ProjectSummaryDto. Deltagarlistor hämtas separat vid detaljvisning.
-        throw new NotImplementedException();
+        IReadOnlyList<Project> projects = await _projectRepository.GetAllAsync();
+        IReadOnlyList<ProjectSummaryDto> dtos = projects.Select(p => new ProjectSummaryDto
+        {
+            Id = p.Id,
+            Title = p.Title,
+            Description = p.Description,
+            CreatedAtUtc = p.CreatedAtUtc
+        }).ToList();
+
+        return dtos;
     }
 
     public Task<ProjectDetailsDto?> GetDetailsAsync(int projectId, string? currentUserId, CancellationToken cancellationToken = default)
