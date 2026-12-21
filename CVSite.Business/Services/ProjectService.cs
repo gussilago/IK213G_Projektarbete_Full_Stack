@@ -36,12 +36,42 @@ public class ProjectService : IProjectService
         return dtos;
     }
 
-    public Task<ProjectDetailsDto?> GetDetailsAsync(int projectId, string? currentUserId, CancellationToken cancellationToken = default)
+    public async Task<ProjectDetailsDto?> GetDetailsAsync(int projectId, string? currentUserId, CancellationToken cancellationToken = default)
     {
         // TODO G10/G9: Hämta eventuell aktiv besökarprofil med GetActiveByUserIdAsync via serverns currentUserId.
         // Anropa IProjectRepository.GetWithVisibleParticipantsAsync med autentiseringsstatus; repositoryt laddar endast synliga aktiva deltagare.
         // Jämför aktiv besökarprofils ID med CreatedByProfileId för CanEdit. Mappa bara projektfält och tillåtna profilöversikter till ProjectDetailsDto.
-        throw new NotImplementedException();
+        //Klar
+
+        Profile? visitorProfile = currentUserId is null ? null : await _profileRepository.GetActiveByUserIdAsync(currentUserId);
+        bool isAuthenticated = currentUserId is not null;
+
+        Project? project = await _projectRepository.GetWithVisibleParticipantsAsync(projectId, isAuthenticated);
+
+        if (project is null) return null;
+
+        bool canEdit = visitorProfile is not null && visitorProfile.Id == project.CreatedByProfileId;
+
+        ProjectDetailsDto dto = new ProjectDetailsDto
+        {
+            Project = new ProjectSummaryDto
+            {
+                Id = project.Id,
+                Title = project.Title,
+                Description = project.Description,
+                CreatedAtUtc = project.CreatedAtUtc,
+            },
+            CanEdit = canEdit,
+            Participants = project.Members.Select(m => new ProfileSummaryDto
+            {
+                Id = m.ProfileId,
+                FirstName = m.Profile.FirstName,
+                LastName = m.Profile.LastName,
+                IsPrivate = m.Profile.IsPrivate
+            }).ToList()
+        };
+
+        return dto;
     }
 
     public Task<ProjectSummaryDto?> GetLatestAsync(CancellationToken cancellationToken = default)

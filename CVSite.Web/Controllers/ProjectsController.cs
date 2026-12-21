@@ -39,9 +39,10 @@ public class ProjectsController : Controller
     }
 
     [HttpGet]
-    public IActionResult Details(int? id, bool preview = false)
+    public async Task<IActionResult> Details(int? id, bool preview = false)
     {
         // TODO G10/G9: Hämta serverns currentUserId eller null; anropa IProjectService.GetDetailsAsync för synliga deltagare och CanEdit. Returnera NotFound om projektet saknas.
+        //Klar
         var model = new ProjectDetailsViewModel();
         if (DevelopmentPreviewData.Prepare(_environment, preview, ViewData, "Project details and participants are not loaded yet."))
         {
@@ -53,6 +54,16 @@ public class ProjectsController : Controller
             // Verkligt ägarskap avgörs senare i Business, aldrig genom detta ID.
             model.Project.CanEdit = User.Identity?.IsAuthenticated == true && model.Project.Project.Id == 1;
         }
+
+        if (id is null) return NotFound();
+
+        string? currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (currentUserId is null) return Challenge();
+
+        ProjectDetailsDto? dto = await _projectService.GetDetailsAsync(id.Value, currentUserId);
+        if (dto is null) return NotFound();
+
+        model.Project = dto;
         return View(model);
     }
 
@@ -101,13 +112,13 @@ public class ProjectsController : Controller
         string? userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (userId is null) return Challenge();
 
-        ProjectInputDto projectInputDto = new ProjectInputDto
+        ProjectInputDto dto = new ProjectInputDto
         {
             Title = input.Title,
             Description = input.Description,
         };
 
-        int id = await _projectService.CreateAsync(userId, projectInputDto);
+        int id = await _projectService.CreateAsync(userId, dto);
         if (id == 0)
         {
             ModelState.AddModelError("", "Projektet Kunde inte skapas.");
