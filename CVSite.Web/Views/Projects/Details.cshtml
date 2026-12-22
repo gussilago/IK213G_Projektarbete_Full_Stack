@@ -24,13 +24,7 @@
     <p class="preserve-lines mb-0">@(string.IsNullOrWhiteSpace(project.Description) ? "No project description available." : project.Description)</p>
 </section>
 <section>
-	<div class="section-heading">
-		<h2>Participants</h2>
-	@* 	@if (User.Identity?.IsAuthenticated == true && Model.Project.Participants.Contains())
-		{
-			<a class="btn btn-primary" asp-action="Edit" asp-route-id="@project.Id" asp-route-preview="@demo">Join project</a>
-		} *@
-	</div>
+	<div class="section-heading"><h2>Participants</h2></div>
     @if (Model.Project.Participants.Count == 0)
     {
         <div class="empty-state"><h3>No participants available</h3><p>Visible participants will be listed here.</p></div>
