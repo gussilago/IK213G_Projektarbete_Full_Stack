@@ -1,8 +1,7 @@
 @model InboxViewModel
-@* G13/G14/VG4: tjänsten ska leverera enbart aktuell mottagares meddelanden. ReadAtUtc avgör lässtatus. Markera som läst skickas som POST och Delete visar bekräftelse inför eventuell borttagning. *@
+@* KRAV G13 G14 VG4 – vyn visar aktuell mottagares meddelanden. ReadAtUtc avgör lässtatus. Läsmarkering sker via POST och Delete öppnar bekräftelsesidan. *@
 @{
     ViewData["Title"] = "Messages";
-    var demo = ViewData["IsDemo"] is true ? "true" : null;
 }
 <div class="page-heading">
     <h1 class="page-title">Messages</h1>
@@ -12,7 +11,7 @@
 {
     <div class="empty-state">
         <h2>No messages available</h2>
-        <p>Received messages will appear in your inbox when it is connected.</p>
+        <p>Received messages will appear in your inbox.</p>
     </div>
 }
 else
@@ -34,10 +33,10 @@ else
                     @if (isUnread)
                     {
                         <form asp-action="MarkAsRead" asp-route-id="@message.Id" method="post">
-                            <button class="btn btn-outline-primary btn-sm" type="submit" disabled>Mark as read</button>
+                            <button class="btn btn-outline-primary btn-sm" type="submit">Mark as read</button>
                         </form>
                     }
-                    <a class="btn btn-outline-danger btn-sm" asp-action="Delete" asp-route-id="@message.Id" asp-route-preview="@demo">Delete</a>
+                    <a class="btn btn-outline-danger btn-sm" asp-action="Delete" asp-route-id="@message.Id">Delete</a>
                 </div>
             </article>
         }

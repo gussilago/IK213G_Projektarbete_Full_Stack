@@ -1,0 +1,15 @@
+@model SendMessageInputModel
+@* KRAV G11 – vid formulärfel återanvänds samma formulär och serverkontrollerade avsändarnamn. *@
+@{
+    ViewData["Title"] = "Send a message";
+}
+<div class="page-heading">
+    <h1 class="page-title">Send a message</h1>
+</div>
+<section class="content-panel editor-panel">
+    <partial name="_SendMessageForm" model="Model" />
+    <a class="btn btn-outline-secondary mt-3" asp-controller="Profile" asp-action="Details" asp-route-id="@Model.RecipientProfileId">Back to CV</a>
+</section>
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

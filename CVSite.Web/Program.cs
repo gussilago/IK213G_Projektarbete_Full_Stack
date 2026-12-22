@@ -44,7 +44,7 @@ builder.Services.AddScoped<IProfileRepository, ProfileRepository>();
 builder.Services.AddScoped<IProjectRepository, ProjectRepository>();
 builder.Services.AddScoped<IMessageRepository, MessageRepository>();
 builder.Services.AddScoped<IProfileVisitRepository, ProfileVisitRepository>();
-// Business: varje gränssnitt kopplas till sin tjänst. De flesta funktionsmetoder är fortfarande förberedda TODOs.
+// Business: varje gränssnitt kopplas till sin tjänst så att Web kan anropa affärslogiken genom konstruktorinjektion.
 builder.Services.AddScoped<IAccountService, AccountService>();
 builder.Services.AddScoped<IHomeService, HomeService>();
 builder.Services.AddScoped<IProfileService, ProfileService>();

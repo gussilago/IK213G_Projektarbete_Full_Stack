@@ -3,6 +3,7 @@ using CVSite.Business.DTOs;
 using CVSite.Business.Interfaces;
 using CVSite.Data.Entities;
 using CVSite.Web.Models;
+using CVSite.Web.ViewModels.Messages;
 using CVSite.Web.ViewModels.Profile;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -46,7 +47,7 @@ public class ProfileController : Controller
         }
 
         var userId = _userManager.GetUserId(User);
-        var profile = await _profileService.GetDetailsAsync(id.Value, userId);
+        var profile = await _profileService.GetDetailsAsync(id.Value, userId, HttpContext.RequestAborted);
         if (profile == null)
         {
             return NotFound();
@@ -60,6 +61,13 @@ public class ProfileController : Controller
         }
         else
         {
+            // KRAV G11 – formuläret får mottagarens ID och den aktiva besökarens namn från samma godkända CV-modell.
+            model.MessageForm = new SendMessageInputModel
+            {
+                RecipientProfileId = profile.Profile.Id,
+                SenderName = profile.MessageSenderName
+            };
+
             // Registrera bara besök efter att tjänsten har godkänt profilens synlighet.
             string? anonymousId = null;
             if (userId == null)

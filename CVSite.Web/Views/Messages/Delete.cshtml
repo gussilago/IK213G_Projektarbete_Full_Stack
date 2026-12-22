@@ -1,8 +1,7 @@
 @model DeleteMessageViewModel
-@* VG4: separat bekräftelsevy utan JavaScript-dialog. Användaren får förhandsgranska avsedd post; det dolda ID:t måste kontrolleras mot mottagaren igen i Business vid POST. *@
+@* KRAV VG4 – separat bekräftelsevy visar meddelandet före borttagning. Business kontrollerar mottagarens ägarskap igen vid POST. *@
 @{
     ViewData["Title"] = "Delete message";
-    var demo = ViewData["IsDemo"] is true ? "true" : null;
 }
 <div class="page-heading">
     <h1 class="page-title">Delete message</h1>
@@ -26,9 +25,8 @@
         <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
         <input type="hidden" name="id" value="@Model.MessageId" />
         <div class="form-actions">
-            <button class="btn btn-danger" type="submit" disabled>Confirm deletion</button>
-            <a class="btn btn-outline-secondary" asp-action="Inbox" asp-route-preview="@demo">Cancel</a>
+            <button class="btn btn-danger" type="submit">Confirm deletion</button>
+            <a class="btn btn-outline-secondary" asp-action="Inbox">Cancel</a>
         </div>
     </form>
-    @* TODO: Kontrollera mottagarens ägarskap i Business före borttagning. *@
 </section>

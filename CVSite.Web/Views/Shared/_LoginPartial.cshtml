@@ -1,7 +1,7 @@
 @using Microsoft.AspNetCore.Identity
 @using CVSite.Data.Entities
 @inject SignInManager<ApplicationUser> SignInManager
-@* Identity avgör vilken navigering som visas. ViewComponent återanvänds för G14 på alla inloggade sidor. Log out använder skyddad POST eftersom sessionen ändras. *@
+@* KRAV G14 – Identity avgör när den gemensamma ViewComponenten visar antalet olästa meddelanden. KRAV G2 – Log out använder skyddad POST eftersom sessionen ändras. *@
 @{
     var demo = ViewData["IsDemo"] is true ? "true" : null;
 }
@@ -10,7 +10,7 @@
     @if (SignInManager.IsSignedIn(User))
     {
         <li class="nav-item">
-            <a class="nav-link d-flex align-items-center gap-2" asp-area="" asp-controller="Messages" asp-action="Inbox" asp-route-preview="@demo">
+            <a class="nav-link d-flex align-items-center gap-2" asp-area="" asp-controller="Messages" asp-action="Inbox">
                 Messages @await Component.InvokeAsync("UnreadMessages")
             </a>
         </li>

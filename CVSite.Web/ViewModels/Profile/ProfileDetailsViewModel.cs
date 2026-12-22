@@ -1,4 +1,5 @@
 using CVSite.Business.DTOs;
+using CVSite.Web.ViewModels.Messages;
 
 namespace CVSite.Web.ViewModels.Profile;
 
@@ -12,4 +13,7 @@ public class ProfileDetailsViewModel
 
     // Besöksantalet fylls endast i ägarens detaljmodell.
     public int? VisitorCount { get; set; }
+
+    // KRAV G11 – formulärets mottagare och visningsnamn fylls från serverns profiluppslag.
+    public SendMessageInputModel MessageForm { get; set; } = new();
 }

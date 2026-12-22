@@ -1,2 +1,10 @@
-@* G14: ett neutralt streck betyder att antalet ännu är okänt. TODO: rendera verkligt antal olästa när ViewComponent hämtar det från IMessageService. *@
-<span class="badge unread-placeholder" title="Unread count unavailable" aria-label="Unread message count unavailable">—</span>
+@model int?
+@* KRAV G14 – antalet olästa visas på inloggade sidor. Ett streck visas om räknaren inte kan hämtas eller om felvyn undviker databasfrågan. *@
+@if (Model.HasValue)
+{
+    <span class="badge status-unread" title="Unread messages" aria-label="@Model.Value unread messages">@Model.Value</span>
+}
+else
+{
+    <span class="badge unread-placeholder" title="Unread count unavailable" aria-label="Unread message count unavailable">—</span>
+}

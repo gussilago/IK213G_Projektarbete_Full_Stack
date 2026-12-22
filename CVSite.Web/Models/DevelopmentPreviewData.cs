@@ -76,14 +76,4 @@ public static class DevelopmentPreviewData
             Projects = new List<ProjectSummaryDto> { Projects()[0] }
         };
     }
-
-    public static List<MessageDto> Messages()
-    {
-        // Två visningsmeddelanden med olästa/lästa värden. Inget skickas eller sparas.
-        return new List<MessageDto>
-        {
-            new() { Id = 1, SenderName = "Demo visitor", Content = "I would like to know more about the project described in your CV.", SentAtUtc = new DateTime(2026, 10, 5, 10, 30, 0, DateTimeKind.Utc) },
-            new() { Id = 2, SenderName = "Demo colleague", Content = "Thank you for sharing your project experience.", SentAtUtc = new DateTime(2026, 10, 2, 14, 0, 0, DateTimeKind.Utc), ReadAtUtc = new DateTime(2026, 10, 2, 15, 0, 0, DateTimeKind.Utc) }
-        };
-    }
 }

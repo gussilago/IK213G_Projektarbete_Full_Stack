@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace CVSite.Data.Configurations;
 
-// Data: EF Core-konfiguration för Message.
+// KRAV G11 G13 G14 VG4 VG3 – EF Core-konfiguration för meddelanden.
 // Meddelanden har en obligatorisk mottagare och en valfri avsändare. Indexet stöder inkorg och oläst räknare.
 // Restrict på båda relationerna förhindrar oavsiktlig radering och dubbla kaskadvägar i SQL Server.
 public class MessageConfiguration : IEntityTypeConfiguration<Message>
@@ -15,7 +15,7 @@ public class MessageConfiguration : IEntityTypeConfiguration<Message>
         // Hela det registrerade namnet ska kunna sparas; anonymt namn valideras separat i Web och Business.
         builder.Property(message => message.SenderName).HasMaxLength(201);
         builder.HasIndex(message => new { message.RecipientProfileId, message.ReadAtUtc });
-        // Båda kontakterna bevaras och skapar inga dubbla kaskadvägar.
+        // KRAV VG3 – Restrict förhindrar att en profil raderas samtidigt som relaterade meddelanden av misstag försvinner.
         builder.HasOne(message => message.Recipient)
             .WithMany()
             .HasForeignKey(message => message.RecipientProfileId)
