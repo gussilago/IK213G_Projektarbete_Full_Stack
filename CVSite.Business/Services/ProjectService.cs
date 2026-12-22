@@ -108,16 +108,29 @@ public class ProjectService : IProjectService
         return project.Id;
     }
 
-    public Task EditAsync(int projectId, string userId, ProjectInputDto input, CancellationToken cancellationToken = default)
+    public async Task EditAsync(int projectId, string userId, ProjectInputDto input, CancellationToken cancellationToken = default)
     {
-        // TODO G9: Kräv projectId > 0. Hämta aktiva profilen och projektet, jämför CreatedByProfileId.
-        // Validera titel/beskrivning och ändra enbart dessa hos tillåten ägare. Spara med IUnitOfWork.
-        throw new NotImplementedException();
+        if (projectId <= 0)
+            throw new ArgumentException("ProjectId must be higher than 0.");
+
+        Profile? profile = await _profileRepository.GetActiveByUserIdAsync(userId, cancellationToken);
+        if (profile is null)
+            throw new KeyNotFoundException("Couldn't find a profile that matched the active user's id.");
+
+        Project? project = await _projectRepository.GetByIdAsync(projectId, cancellationToken);
+        if (project is null)
+            throw new KeyNotFoundException("Couldn't find a project that matched the provided id.");
+
+        if (profile.Id != project.CreatedByProfileId)
+            throw new UnauthorizedAccessException("Your profile id doesn't match the one belonging to the creator of this project.");
+
+        project.Title = RequiredText(input.Title, 100, "Title");
+        project.Description = RequiredText(input.Description, 2000, "Description");
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
     }
 
     public async Task<bool> IsOwnerAsync(int projectId, string userId, CancellationToken cancellationToken = default)
     {
-        // TODO G9: Hämta serverns aktiva profil och projekt, returnera true endast om de finns och CreatedByProfileId motsvarar profilen.
         Profile? profile = await _profileRepository.GetActiveByUserIdAsync(userId);
         if (profile is null) return false;
 
@@ -128,10 +141,55 @@ public class ProjectService : IProjectService
 
     }
 
-    public Task UpdateMembershipsAsync(string userId, IReadOnlyCollection<int> projectIds, CancellationToken cancellationToken = default)
+    public async Task UpdateMembershipsAsync(string userId, IReadOnlyCollection<int> projectIds, CancellationToken cancellationToken = default)
     {
-        // TODO G4e: Hämta egen aktiv profil, validera att ID:n är positiva och motsvarar befintliga projekt. Hämta profilens aktuella medlemskap, lägg till eller ta bort enbart dess kopplingar efter jämförelse. Spara sammanhörande ändringar genom IUnitOfWork.
-        throw new NotImplementedException();
+        //Säkerställer att användarens profil kan hittas.
+        Profile? profile = await _profileRepository.GetActiveByUserIdAsync(userId);
+        if (profile is null)
+            throw new InvalidOperationException("Kunde inte hitta någon profil som matchade användar id:t.");
+
+        //Säkerställer att alla projekt ID:n har positiva värden.
+        if (projectIds is null || projectIds.Any(x => x <= 0))
+        {
+            throw new ArgumentException("Alla valda projekt-ID:n måste ha ett positivt värde.");
+        }
+
+        //Säkerställer att alla projekt ID:n pekar på befintliga projekt.
+        IReadOnlyList<Project> projects = await _projectRepository.GetAllAsync(cancellationToken);
+        if (projectIds.Any(id => !projects.Any(p => p.Id == id)))
+        {
+            throw new ArgumentException("Ett eller flera projekt exiterar inte.");
+        }
+
+        //Tar bort tidigare medlemskap.
+        List<ProjectMembership> membershipsToRemove = profile.ProjectMemberships
+        .Where(m => !projectIds.Contains(m.ProjectId)).ToList();
+        foreach (ProjectMembership membership in membershipsToRemove)
+        {
+            _projectRepository.RemoveMembership(membership);
+        }
+
+        //Hämtar kvarstående medlemskap efter borttagning.
+        List<int> existingProjectIds = profile.ProjectMemberships.Select(m => m.ProjectId).ToList();
+
+        //Hindrar redan existerande meldemskap från att läggas till igen.
+        List<int> idsToAdd = projectIds.Except(existingProjectIds).ToList();
+
+        //Lägger till nya meldemskap.
+        foreach (int id in idsToAdd)
+        {
+            ProjectMembership membership = new ProjectMembership
+            {
+                ProjectId = id,
+                ProfileId = profile.Id,
+                JoinedAtUtc = DateTime.UtcNow,
+            };
+
+            _projectRepository.AddMembership(membership);
+        }
+
+        //Spara ändringarna.
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
     }
 
     private static string RequiredText(string? value, int maxLength, string fieldName)
