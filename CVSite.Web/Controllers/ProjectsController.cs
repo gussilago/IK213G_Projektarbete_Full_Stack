@@ -1,6 +1,5 @@
 using CVSite.Business.DTOs;
 using CVSite.Business.Interfaces;
-using CVSite.Web.Models;
 using CVSite.Web.ViewModels.Projects;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -61,17 +60,7 @@ public class ProjectsController : Controller
     {
         ViewData["Title"] = "Edit project";
         ViewData["FormAction"] = nameof(Edit);
-        var model = new ProjectInputModel { Id = id };
-        if (DevelopmentPreviewData.Prepare(_environment, preview, ViewData, Unavailable))
-        {
-            var project = DevelopmentPreviewData.Projects().FirstOrDefault(item => item.Id == id);
-            if (project?.Id == 1)
-            {
-                model.Title = project.Title;
-                model.Description = project.Description;
-            }
-        }
-
+ 
         if (id is null || id <= 0) return NotFound();
 
         string? userId = GetCurrentUserID();
@@ -82,6 +71,16 @@ public class ProjectsController : Controller
         if (!isOwner)
         {
             return Forbid();
+        }
+
+        ProjectInputModel model = new ProjectInputModel();
+
+        //Hämtar nuvarande title och beskrivning för redigering.
+        ProjectDetailsDto? dto = await _projectService.GetDetailsAsync(id.Value, userId);
+        if (dto is not null)
+        {
+            model.Title = dto.Project.Title;
+            model.Description = dto.Project.Description;
         }
 
         return View("Editor", model);
