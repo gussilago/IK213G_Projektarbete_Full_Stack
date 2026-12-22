@@ -108,16 +108,29 @@ public class ProjectService : IProjectService
         return project.Id;
     }
 
-    public Task EditAsync(int projectId, string userId, ProjectInputDto input, CancellationToken cancellationToken = default)
+    public async Task EditAsync(int projectId, string userId, ProjectInputDto input, CancellationToken cancellationToken = default)
     {
-        // TODO G9: Kräv projectId > 0. Hämta aktiva profilen och projektet, jämför CreatedByProfileId.
-        // Validera titel/beskrivning och ändra enbart dessa hos tillåten ägare. Spara med IUnitOfWork.
-        throw new NotImplementedException();
+        if (projectId <= 0)
+            throw new ArgumentException("ProjectId must be higher than 0.");
+
+        Profile? profile = await _profileRepository.GetActiveByUserIdAsync(userId, cancellationToken);
+        if (profile is null)
+            throw new KeyNotFoundException("Couldn't find a profile that matched the active user's id.");
+
+        Project? project = await _projectRepository.GetByIdAsync(projectId, cancellationToken);
+        if (project is null)
+            throw new KeyNotFoundException("Couldn't find a project that matched the provided id.");
+
+        if (profile.Id != project.CreatedByProfileId)
+            throw new UnauthorizedAccessException("Your profile id doesn't match the one belonging to the creator of this project.");
+
+        project.Title = RequiredText(input.Title, 100, "Title");
+        project.Description = RequiredText(input.Description, 2000, "Description");
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
     }
 
     public async Task<bool> IsOwnerAsync(int projectId, string userId, CancellationToken cancellationToken = default)
     {
-        // TODO G9: Hämta serverns aktiva profil och projekt, returnera true endast om de finns och CreatedByProfileId motsvarar profilen.
         Profile? profile = await _profileRepository.GetActiveByUserIdAsync(userId);
         if (profile is null) return false;
 
