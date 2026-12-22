@@ -24,7 +24,7 @@ public class ProjectsController : Controller
     [HttpGet]
     public async Task<IActionResult> Index(bool preview = false)
     {
-        var model = new ProjectListViewModel();
+        ProjectListViewModel model = new ProjectListViewModel();
         model.Projects = (await _projectService.GetProjectsAsync()).ToList();
 
         return View(model);

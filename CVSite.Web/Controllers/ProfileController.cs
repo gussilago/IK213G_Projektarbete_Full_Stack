@@ -1,14 +1,14 @@
-using System.ComponentModel.DataAnnotations;
 using CVSite.Business.DTOs;
 using CVSite.Business.Interfaces;
 using CVSite.Data.Entities;
-using CVSite.Web.Models;
 using CVSite.Web.ViewModels.Messages;
 using CVSite.Web.ViewModels.Profile;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using System.ComponentModel.DataAnnotations;
+using System.Security.Claims;
 
 namespace CVSite.Web.Controllers;
 
@@ -23,15 +23,17 @@ public class ProfileController : Controller
     private readonly IWebHostEnvironment _environment;
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly IProfileService _profileService;
+    private readonly IProjectService _projectService;
     private readonly IProfileVisitService _visitService;
     private readonly ILogger<ProfileController> _logger;
 
     public ProfileController(IWebHostEnvironment environment, UserManager<ApplicationUser> userManager,
-        IProfileService profileService, IProfileVisitService visitService, ILogger<ProfileController> logger)
+        IProfileService profileService, IProjectService projectService, IProfileVisitService visitService, ILogger<ProfileController> logger)
     {
         _environment = environment;
         _userManager = userManager;
         _profileService = profileService;
+        _projectService = projectService;
         _visitService = visitService;
         _logger = logger;
     }
@@ -670,26 +672,46 @@ public class ProfileController : Controller
     }
 
     [Authorize, HttpGet]
-    public IActionResult Memberships(bool preview = false)
+    public async Task<IActionResult> Memberships(bool preview = false)
     {
-        // TODO G4e: Hämta alla projekt via IProjectService och erhåll den egna aktiva profilens medlemskap från Business. Fyll AvailableProjects och SelectedProjectIds till checkbox-listan.
-        var model = new ProjectMembershipViewModel();
-        if (DevelopmentPreviewData.Prepare(_environment, preview, ViewData, "Project memberships are not connected yet."))
+        ProjectMembershipViewModel model = new ProjectMembershipViewModel();
+
+        IReadOnlyList<ProjectSummaryDto> allProjects = await _projectService.GetProjectsAsync();
+        
+        foreach (ProjectSummaryDto p in allProjects)
         {
-            model.AvailableProjects = DevelopmentPreviewData.Projects();
-            model.SelectedProjectIds.Add(1);
+            model.AvailableProjects.Add(p);
         }
+        ProfileDetailsDto? profile = await GetOwnProfileAsync();
+        if (profile is null) return NotFound();
+
+        foreach (ProjectSummaryDto p in profile.Projects)
+        {
+            model.SelectedProjectIds.Add(p.Id);
+        }
+
         return View(model);
     }
 
     [Authorize, HttpPost]
-    public IActionResult Memberships(ProjectMembershipViewModel input)
+    public async Task<IActionResult> Memberships(ProjectMembershipViewModel input)
     {
-        // TODO G4e: Validera positiva valda projekt-ID:n, hämta serverns userId och anropa IProjectService.UpdateMembershipsAsync. Tjänsten kontrollerar projekt och ägare, sparar och Web redirectar till Edit.
         if (!ModelState.IsValid)
         {
             return ValidationProblem(ModelState);
         }
-        return StatusCode(StatusCodes.Status501NotImplemented, Unavailable);
+
+        if (input.SelectedProjectIds is null || input.SelectedProjectIds.Any(x => x <= 0))
+        {
+            ModelState.AddModelError("", "Alla valda projekt-ID:n måste ha ett positivt värde!");
+            return ValidationProblem(ModelState);
+        }
+
+        string? userId = _userManager.GetUserId(User);
+        if (userId is null) return Challenge();
+
+        await _projectService.UpdateMembershipsAsync(userId, input.SelectedProjectIds);
+
+        return RedirectToAction("Edit");
     }
 }
