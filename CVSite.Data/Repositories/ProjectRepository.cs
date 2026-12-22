@@ -24,13 +24,19 @@ public class ProjectRepository : RepositoryBase<Project>, IProjectRepository
         return Context.Projects
             .AsNoTracking()
             .Where(p => p.Id == id) //Välj projekt baserat på ID.
-            .Include(p => p.Members //Hämta medlemar med profiler som är synliga.
+            .Include(p => p.Members //Hämta endast medlemar vars profiler är synliga.
                 .Where(m => visibleProfileIds
                     .Contains(m.ProfileId)))
-            .ThenInclude(m => m.Profile) //Hämta sedan deras profiler.
+            .ThenInclude(m => m.Profile) //Hämta prfoilerna för de inkluderade medlemar.
             .SingleOrDefaultAsync(cancellationToken); //Retunera projektet om det hittas,
                                                       //null om det inte finns,
                                                       //eller undantag om mer än ett projekt hittas.
+
+
+        // TEKNIK eager loading - används istället för lazy loading för att hämta
+        // medlemmar och deras profiler tillsammans med projektet.
+        // Med metoderna Include() och ThenInclude() hämtas endast
+        // medlemmar (inklusive deras profiler) vars profiler är satta till synliga.
     }
 
     public async Task<IReadOnlyList<Project>> GetAllAsync(CancellationToken cancellationToken = default)
