@@ -63,10 +63,12 @@ public class ProjectRepository : RepositoryBase<Project>, IProjectRepository
             .ToListAsync(cancellationToken);
     }
 
-    public Task<IReadOnlyList<ProjectMembership>> GetMembershipsAsync(int profileId, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<ProjectMembership>> GetMembershipsAsync(int profileId, CancellationToken cancellationToken = default)
     {
-        // TODO G4e/G5: Filtrera på ProfileId. Hämta Project med Include när projektinformation behövs i CV:t.
-        throw new NotImplementedException();
+        IReadOnlyList<ProjectMembership> memberships = await Context.ProjectMemberships
+            .Where(pm => pm.ProfileId == profileId)
+            .Include(p => p.Project).ToListAsync(cancellationToken);
+        return memberships;
     }
 
     public void AddMembership(ProjectMembership membership)
