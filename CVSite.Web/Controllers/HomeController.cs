@@ -27,7 +27,7 @@ public class HomeController : Controller
         // När tjänsterna ännu inte är anslutna visas tomma modeller eller uttrycklig Development-förhandsvisning.
         var model = new HomeViewModel();
 
-        model.Profiles = await _homeService.GetPublicProfilesAsync();
+        model.Profiles = (List<Business.DTOs.ProfileSummaryDto>)await _homeService.GetPublicProfilesAsync(1);
         model.LatestProject = await _homeService.GetLatestProjectAsync();
 
         if (DevelopmentPreviewData.Prepare(_environment, preview, ViewData, "Public CVs and projects will appear here when the directory is connected."))

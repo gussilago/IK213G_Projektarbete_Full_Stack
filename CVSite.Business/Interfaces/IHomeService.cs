@@ -10,4 +10,5 @@ public interface IHomeService
 
     // G1: returnerar senaste projektet eller null om inget finns.
     Task<ProjectSummaryDto?> GetLatestProjectAsync(CancellationToken cancellationToken = default);
+    //Task<List<ProfileSummaryDto>> GetPublicProfilesAsync();
 }

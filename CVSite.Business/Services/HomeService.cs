@@ -32,16 +32,16 @@ public class HomeService : IHomeService
         //throw new NotImplementedException();
     }
 
-    public Task<ProjectSummaryDto?> GetLatestProjectAsync(CancellationToken cancellationToken = default)
+    public async Task<ProjectSummaryDto?> GetLatestProjectAsync(CancellationToken cancellationToken = default)
     {
         // TODO G1: Anropa IProjectRepository.GetLatestAsync. Mappa titel, beskrivning, ID och datum till ProjectSummaryDto eller returnera null om inget finns.
         var project = await _projectRepository
             .GetLatestAsync(cancellationToken);
 
         if (project == null)
-        {
-            return null;
-        }
+
+        return null;
+        
 
         return new ProjectSummaryDto
         {
