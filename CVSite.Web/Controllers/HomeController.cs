@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using CVSite.Business.Interfaces;
 using CVSite.Business.Services;
+using CVSite.Business.DTOs;
 using CVSite.Web.Models;
 using CVSite.Web.ViewModels.Home;
 using Microsoft.AspNetCore.Mvc;
@@ -27,7 +28,7 @@ public class HomeController : Controller
         // När tjänsterna ännu inte är anslutna visas tomma modeller eller uttrycklig Development-förhandsvisning.
         var model = new HomeViewModel();
 
-        model.Profiles = (List<Business.DTOs.ProfileSummaryDto>)await _homeService.GetPublicProfilesAsync(1);
+        model.Profiles = (List<ProfileSummaryDto>)await _homeService.GetPublicProfilesAsync(3);
         model.LatestProject = await _homeService.GetLatestProjectAsync();
 
         if (DevelopmentPreviewData.Prepare(_environment, preview, ViewData, "Public CVs and projects will appear here when the directory is connected."))

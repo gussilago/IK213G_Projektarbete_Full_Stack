@@ -698,19 +698,33 @@ public class ProfileController : Controller
     {
         if (!ModelState.IsValid)
         {
-            return ValidationProblem(ModelState);
+            input.AvailableProjects = (List<ProjectSummaryDto>) await _projectService.GetProjectsAsync();
+            return View(input);
         }
 
         if (input.SelectedProjectIds is null || input.SelectedProjectIds.Any(x => x <= 0))
         {
             ModelState.AddModelError("", "Alla valda projekt-ID:n måste ha ett positivt värde!");
-            return ValidationProblem(ModelState);
+            input.AvailableProjects = (List<ProjectSummaryDto>)await _projectService.GetProjectsAsync();
+            return View(input);
         }
 
         string? userId = _userManager.GetUserId(User);
         if (userId is null) return Challenge();
 
-        await _projectService.UpdateMembershipsAsync(userId, input.SelectedProjectIds);
+        try { await _projectService.UpdateMembershipsAsync(userId, input.SelectedProjectIds); }
+        catch (KeyNotFoundException) { return NotFound(); }
+        catch (ValidationException ex) {
+            ModelState.AddModelError("", ex.Message);
+            input.AvailableProjects = (List<ProjectSummaryDto>)await _projectService.GetProjectsAsync();
+            return View(input);
+        }
+        catch (DbUpdateException ex)
+        {
+            AddSaveError(ex);
+            input.AvailableProjects = (List<ProjectSummaryDto>)await _projectService.GetProjectsAsync();
+            return View(input);
+        }
 
         return RedirectToAction("Edit");
     }

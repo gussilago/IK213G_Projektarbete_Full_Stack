@@ -3,6 +3,8 @@ using CVSite.Business.Interfaces;
 using CVSite.Web.ViewModels.Projects;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 
 namespace CVSite.Web.Controllers;
@@ -73,7 +75,7 @@ public class ProjectsController : Controller
             return Forbid();
         }
 
-        ProjectInputModel model = new ProjectInputModel();
+        ProjectInputModel model = new ProjectInputModel { Id = id };
 
         //Hämtar nuvarande title och beskrivning för redigering.
         ProjectDetailsDto? dto = await _projectService.GetDetailsAsync(id.Value, userId);
@@ -122,7 +124,9 @@ public class ProjectsController : Controller
     {
         if (!ModelState.IsValid)
         {
-            return ValidationProblem(ModelState);
+            ViewData["Title"] = "Edit project";
+            ViewData["FormAction"] = nameof(Edit);
+            return View("Editor", input);
         }
 
         if (!input.Id.HasValue || input.Id.Value <= 0) return NotFound();
@@ -136,7 +140,23 @@ public class ProjectsController : Controller
             Description = input.Description
         };
 
-        await _projectService.EditAsync(input.Id.Value, userId, dto);
+        try { await _projectService.EditAsync(input.Id.Value, userId, dto); }
+        catch (KeyNotFoundException) { return NotFound(); }
+        catch (UnauthorizedAccessException) { return Forbid(); }
+        catch (ValidationException ex)
+        {
+            ModelState.AddModelError("", ex.Message);
+            ViewData["Title"] = "Edit project";
+            ViewData["FormAction"] = nameof(Edit);
+            return View("Editor", input);
+        }
+        catch (DbUpdateException)
+        {
+            ModelState.AddModelError("", "Projektet kunde inte uppdateras.");
+            ViewData["Title"] = "Edit project";
+            ViewData["FormAction"] = nameof(Edit);
+            return View("Editor", input);
+        }
 
         return RedirectToAction(nameof(Details), new { input.Id });
     }

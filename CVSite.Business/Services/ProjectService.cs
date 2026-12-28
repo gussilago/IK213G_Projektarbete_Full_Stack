@@ -146,19 +146,19 @@ public class ProjectService : IProjectService
         //Säkerställer att användarens profil kan hittas.
         Profile? profile = await _profileRepository.GetActiveByUserIdAsync(userId);
         if (profile is null)
-            throw new InvalidOperationException("Kunde inte hitta någon profil som matchade användar id:t.");
+            throw new KeyNotFoundException("Kunde inte hitta någon profil som matchade användar id:t.");
 
         //Säkerställer att alla projekt ID:n har positiva värden.
         if (projectIds is null || projectIds.Any(x => x <= 0))
         {
-            throw new ArgumentException("Alla valda projekt-ID:n måste ha ett positivt värde.");
+            throw new ValidationException("Alla valda projekt-ID:n måste ha ett positivt värde.");
         }
 
         //Säkerställer att alla projekt ID:n pekar på befintliga projekt.
         IReadOnlyList<Project> projects = await _projectRepository.GetAllAsync(cancellationToken);
         if (projectIds.Any(id => !projects.Any(p => p.Id == id)))
         {
-            throw new ArgumentException("Ett eller flera projekt exiterar inte.");
+            throw new ValidationException("Ett eller flera projekt exiterar inte.");
         }
 
         //Tar bort tidigare medlemskap.
