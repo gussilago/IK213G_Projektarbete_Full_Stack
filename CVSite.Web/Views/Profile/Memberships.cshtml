@@ -31,9 +31,8 @@
             }
         </fieldset>
         <span asp-validation-for="SelectedProjectIds" class="text-danger"></span>
-        @* TODO G4e: Aktivera Spara när IProjectService kontrollerar och sparar egna medlemskap. *@
         <div class="form-actions">
-            <button type="submit" class="btn btn-primary" disabled>Save memberships</button>
+            <button type="submit" class="btn btn-primary">Save memberships</button>
             <a class="btn btn-outline-secondary" asp-action="Edit" asp-route-preview="@demo">Cancel</a>
         </div>
     </form>

@@ -1,6 +1,5 @@
 using CVSite.Business.DTOs;
 using CVSite.Business.Interfaces;
-using CVSite.Web.Models;
 using CVSite.Web.ViewModels.Projects;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -25,7 +24,7 @@ public class ProjectsController : Controller
     [HttpGet]
     public async Task<IActionResult> Index(bool preview = false)
     {
-        var model = new ProjectListViewModel();
+        ProjectListViewModel model = new ProjectListViewModel();
         model.Projects = (await _projectService.GetProjectsAsync()).ToList();
 
         return View(model);
@@ -59,21 +58,9 @@ public class ProjectsController : Controller
     [Authorize, HttpGet]
     public async Task<IActionResult> Edit(int? id, bool preview = false)
     {
-        // TODO G9: Kräv angivet id > 0 för verklig redigering. Hämta serverns userId och kontrollera via IProjectService.IsOwnerAsync
-        // innan projektfält visas. Returnera Forbid eller NotFound när posten inte får redigeras.
         ViewData["Title"] = "Edit project";
         ViewData["FormAction"] = nameof(Edit);
-        var model = new ProjectInputModel { Id = id };
-        if (DevelopmentPreviewData.Prepare(_environment, preview, ViewData, Unavailable))
-        {
-            var project = DevelopmentPreviewData.Projects().FirstOrDefault(item => item.Id == id);
-            if (project?.Id == 1)
-            {
-                model.Title = project.Title;
-                model.Description = project.Description;
-            }
-        }
-
+ 
         if (id is null || id <= 0) return NotFound();
 
         string? userId = GetCurrentUserID();
@@ -84,6 +71,16 @@ public class ProjectsController : Controller
         if (!isOwner)
         {
             return Forbid();
+        }
+
+        ProjectInputModel model = new ProjectInputModel();
+
+        //Hämtar nuvarande title och beskrivning för redigering.
+        ProjectDetailsDto? dto = await _projectService.GetDetailsAsync(id.Value, userId);
+        if (dto is not null)
+        {
+            model.Title = dto.Project.Title;
+            model.Description = dto.Project.Description;
         }
 
         return View("Editor", model);
@@ -121,15 +118,27 @@ public class ProjectsController : Controller
     }
 
     [Authorize, HttpPost]
-    public IActionResult Edit(ProjectInputModel input)
+    public async Task<IActionResult> Edit(ProjectInputModel input)
     {
-        // TODO G9: Kräv input.Id.HasValue och input.Id.Value > 0 samt validera övriga fält; hämta serverns userId och anropa IProjectService.EditAsync.
-        // Tjänsten kontrollerar skaparen och sparar. Hantera fel och redirecta till Details vid framgång.
         if (!ModelState.IsValid)
         {
             return ValidationProblem(ModelState);
         }
-        return StatusCode(StatusCodes.Status501NotImplemented, Unavailable);
+
+        if (!input.Id.HasValue || input.Id.Value <= 0) return NotFound();
+
+        string? userId = GetCurrentUserID();
+        if (userId is null) return Challenge();
+
+        ProjectInputDto dto = new ProjectInputDto
+        {
+            Title = input.Title,
+            Description = input.Description
+        };
+
+        await _projectService.EditAsync(input.Id.Value, userId, dto);
+
+        return RedirectToAction(nameof(Details), new { input.Id });
     }
 
     private string? GetCurrentUserID() => User.FindFirstValue(ClaimTypes.NameIdentifier);
