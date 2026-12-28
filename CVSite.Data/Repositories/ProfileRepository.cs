@@ -69,14 +69,25 @@ public class ProfileRepository : RepositoryBase<Profile>, IProfileRepository
     {
         // TODO VG5: Använd VisibleTo, Include för Skills och FirstOrDefaultAsync med angivet ID.
         // Hämta utgångsprofilen direkt i SQL, utan att läsa samtliga profiler eller ladda User och bildbytes.
-        throw new NotImplementedException();
+        return Context.Profiles.VisibleTo(isAuthenticated)
+            .AsNoTracking()
+            .Include(profile => profile.Skills)
+            .FirstOrDefaultAsync(profile => profile.Id == id, cancellationToken);
+
+        //throw new NotImplementedException();
     }
 
-    public Task<IReadOnlyList<Profile>> GetVisibleWithSkillsAsync(int excludedProfileId, bool isAuthenticated, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<Profile>> GetVisibleWithSkillsAsync(int excludedProfileId, bool isAuthenticated, CancellationToken cancellationToken = default)
     {
         // TODO VG5: Använd VisibleTo, filtrera bort excludedProfileId och ladda Skills med Include innan ToListAsync.
         // Business jämför kompetenser hos de synliga kandidaterna. Ladda inte User eller bildbytes.
-        throw new NotImplementedException();
+        return await Context.Profiles.VisibleTo(isAuthenticated)
+            .AsNoTracking()
+            .Where(profile => profile.Id != excludedProfileId)
+            .Include(profile => profile.Skills)
+            .ToListAsync(cancellationToken);
+
+        //throw new NotImplementedException();
     }
 
     // KRAV G4c G5 G7 – hämta en synlig profil vars CV-relationer kan laddas när Business använder dem.
@@ -106,10 +117,31 @@ public class ProfileRepository : RepositoryBase<Profile>, IProfileRepository
         Context.ProfileImages.Add(image);
     }
 
-    public Task<IReadOnlyList<Profile>> SearchAsync(string? name, string? normalizedSkill, bool isAuthenticated, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<Profile>> SearchAsync(string? name, string? normalizedSkill, bool isAuthenticated, CancellationToken cancellationToken = default)
     {
         // TODO G12/VG6: Börja med VisibleTo. Lägg till Where för namn och Any på Skills.NormalizedName när respektive sökvärde finns.
         // Materialisera först efter filtrering. Skills kan användas i SQL-villkoret utan att samlingen laddas.
-        throw new NotImplementedException();
+        var query = Context.Profiles.VisibleTo(isAuthenticated);
+        if (!string.IsNullOrWhiteSpace(name))
+        {
+            //Matchar förnamn, efternamn eller hela namnet.
+            query = query.Where(profile => (profile.FirstName + " " + profile.LastName).Contains(name));
+        }
+
+        if (!string.IsNullOrWhiteSpace(normalizedSkill))
+        {
+            query = query.Where(profile => profile.Skills.Any(skill => skill.NormalizedName.Contains(normalizedSkill)));
+
+        }
+
+        return await query
+            .AsNoTracking()
+            .OrderBy(Profile => Profile.LastName)
+            .ThenBy(Profile => Profile.FirstName)
+            .ThenBy(Profile => Profile.Id)
+            .ToListAsync(cancellationToken);
+
+
+        //throw new NotImplementedException();
     }
 }

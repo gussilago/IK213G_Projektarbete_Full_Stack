@@ -1,5 +1,6 @@
 using CVSite.Business.DTOs;
 using CVSite.Business.Interfaces;
+using CVSite.Data.Entities;
 using CVSite.Data.Interfaces;
 
 namespace CVSite.Business.Services;
@@ -17,20 +18,81 @@ public class SearchService : ISearchService
     public Task<IReadOnlyList<ProfileSummaryDto>> SearchByNameAsync(string name, bool isAuthenticated, CancellationToken cancellationToken = default)
     {
         // TODO G12: Trimma och validera namnvärdet. Anropa IProfileRepository.SearchAsync med namn och null för kompetens; mappa synliga profiler till ProfileSummaryDto.
-        throw new NotImplementedException();
+        return SearchAsync(name, null, isAuthenticated, cancellationToken);
+
+        //throw new NotImplementedException();
     }
 
-    public Task<IReadOnlyList<ProfileSummaryDto>> SearchAsync(string? name, string? skill, bool isAuthenticated, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<ProfileSummaryDto>> SearchAsync(string? name, string? skill, bool isAuthenticated, CancellationToken cancellationToken = default)
     {
         // TODO VG6: Trimma och normalisera kompetensen, validera båda fält och anropa IProfileRepository.SearchAsync med autentiseringsstatus. Kombinera båda villkor i SQL, mappa resultat till DTO.
-        throw new NotImplementedException();
+        name = string.IsNullOrWhiteSpace(name) ? null : name.Trim();
+        skill = string.IsNullOrWhiteSpace(skill) ? null : skill.Trim().ToUpperInvariant();
+
+        //samma begränsningar som i SearchViewModel.
+        if ((name is null && skill is null) || name?.Length > 200 || skill?.Length > 100)
+        {
+            return Array.Empty<ProfileSummaryDto>();
+        }
+
+        var profiles = await _profileRepository.SearchAsync(name, skill, isAuthenticated, cancellationToken);
+
+        return profiles
+            .Select(ToSummary)
+            .ToList();
+
+
+        /*.Select(profile => new ProfileSummaryDto
+          {
+              Id = profile.Id,
+              FirstName = profile.FirstName,
+              LastName = profile.LastName,
+              IsPrivate = profile.IsPrivate
+          })
+          .ToList();*/
+        //throw new NotImplementedException();
     }
 
-    public Task<ProfileSummaryDto?> FindSimilarAsync(int profileId, bool isAuthenticated, CancellationToken cancellationToken = default)
+    public async Task<ProfileSummaryDto?> FindSimilarAsync(int profileId, bool isAuthenticated, CancellationToken cancellationToken = default)
     {
         // TODO VG5: Anropa GetVisibleWithSkillsByIdAsync för utgångsprofilen; returnera null om den inte är synlig.
         // Hämta kandidater med GetVisibleWithSkillsAsync(profileId, isAuthenticated). Jämför Skills.NormalizedName och välj relevant överlapp.
         // Autentiseringsstatus härleds från aktiv serveridentitet. Returnera avgränsad ProfileSummaryDto eller null.
-        throw new NotImplementedException();
+        var source = await _profileRepository.GetVisibleWithSkillsByIdAsync(profileId, isAuthenticated, cancellationToken);
+        if (source is null || source.Skills.Count == 0)
+        {
+            return null;
+        }
+
+        var sourceSkills = source.Skills.Select(skill => skill.NormalizedName).ToHashSet();
+        var candidates = await _profileRepository.GetVisibleWithSkillsAsync(profileId, isAuthenticated, cancellationToken);
+
+        // Flest gemensamma kompetenser vinner. Vid lika väljs den med minst antal övriga, sedan lägst Id.
+        var best = candidates
+            .Select(Profile => new
+            {
+                Profile = Profile,
+                Total = Profile.Skills.Select(skill => skill.NormalizedName).Distinct().Count(),
+                Shared = Profile.Skills.Select(skill => skill.NormalizedName).Distinct().Count(sourceSkills.Contains)
+            })
+            .Where(match => match.Shared > 0)
+            .OrderByDescending(match => match.Shared)
+            .ThenBy(match => match.Total - match.Shared)
+            .ThenBy(match => match.Profile.Id)
+            .FirstOrDefault();
+
+        return best is null ? null : ToSummary(best.Profile);
+
+        //throw new NotImplementedException();
+    }
+    private static ProfileSummaryDto ToSummary(Profile profile)
+    {
+        return new ProfileSummaryDto
+        {
+            Id = profile.Id,
+            FirstName = profile.FirstName,
+            LastName = profile.LastName,
+            IsPrivate = profile.IsPrivate
+        };
     }
 }
