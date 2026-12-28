@@ -9,7 +9,14 @@
 }
 <article class="directory-card h-100">
     <div class="d-flex align-items-center gap-3">
-        <div class="profile-avatar" aria-hidden="true">@(initials.Length > 0 ? initials : "CV")</div>
+		@if (Model.ImageData != null && Model.ImageData.Length > 0)
+		{
+			<img class="profile-avatar profile-avatar-lg-card profile-photo" src="data:image/jpeg;base64,@Convert.ToBase64String(Model.ImageData)" alt="Current profile picture" />
+		}
+		else
+		{
+			<div class="profile-avatar" aria-hidden="true">@(initials.Length > 0 ? initials : "CV")</div>
+		}
         <div class="min-width-0">
             <h3 class="card-title">@Model.FirstName @Model.LastName</h3>
         </div>

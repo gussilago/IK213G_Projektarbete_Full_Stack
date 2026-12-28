@@ -51,7 +51,8 @@ public class ProfileService : IProfileService
                 Id = profile.Id,
                 FirstName = profile.FirstName,
                 LastName = profile.LastName,
-                IsPrivate = profile.IsPrivate
+                IsPrivate = profile.IsPrivate,
+                ImageData = profile.ProfileImage?.ImageData ?? Array.Empty<byte>()
             },
             Address = profile.Address,
             ContactEmail = profile.ContactEmail,

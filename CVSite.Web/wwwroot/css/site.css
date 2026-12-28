@@ -175,6 +175,12 @@ h3 {
     font-size: 1.65rem;
 }
 
+.profile-avatar-lg-card {
+    max-width: 5.25rem;
+    max-height: 5.25rem;
+    font-size: 1.65rem;
+}
+
 .profile-photo {
     object-fit: cover;
 }
