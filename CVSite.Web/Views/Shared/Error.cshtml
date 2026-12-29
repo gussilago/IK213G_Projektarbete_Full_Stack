@@ -1,10 +1,14 @@
 @model ErrorViewModel
+@* HomeController sets the HTTP status and tracking ID. Show clear messages for different errors
+   and keep exception details in the log.
+*@
 @* HomeController tilldelar en HTTP-status och ett spårnings-ID. Visa ett begripligt meddelande för olika fel och lämna undantagsdetaljer till loggning. *@
 @{
     ViewData["Title"] = "Error";
     string heading;
     string description;
 
+    // Choose the heading and description together so each HTTP status is handled in one place.
     // Välj rubrik och beskrivning tillsammans, så att samma HTTP-status hanteras på ett ställe.
     switch (Model.StatusCode)
     {

@@ -1,5 +1,8 @@
 @model int?
-@* KRAV G14 – antalet olästa visas på inloggade sidor. Ett streck visas om räknaren inte kan hämtas eller om felvyn undviker databasfrågan. *@
+@* Show the unread count on signed-in pages. Show a dash when the count fails or when the error
+   page skips the query.
+*@
+@* G14: Antalet olästa visas på inloggade sidor. Ett streck visas om räknaren inte kan hämtas eller om felvyn undviker databasfrågan. *@
 @if (Model.HasValue)
 {
     <span class="badge status-unread" title="Unread messages" aria-label="@Model.Value unread messages">@Model.Value</span>

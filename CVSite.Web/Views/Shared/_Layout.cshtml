@@ -1,6 +1,8 @@
+@* Shared layout for all pages and Identity. RenderBody shows the current view. Partial views share
+   navigation and status messages. Local libraries make the layout responsive and check forms.
+*@
 @* Gemensam layout för alla sidor och Identity. RenderBody visar aktuell vy; partials återanvänder navigation och statusmeddelanden. Lokala bibliotek ger responsivitet och formulärvalidering. *@
 @{
-    var demo = ViewData["IsDemo"] is true ? "true" : null;
     var currentPage = ViewContext.RouteData.Values["controller"]?.ToString();
 }
 <!DOCTYPE html>
@@ -18,7 +20,7 @@
     <header class="site-header">
         <nav class="navbar navbar-expand-lg navbar-dark" aria-label="Main navigation">
             <div class="container">
-                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index" asp-route-preview="@demo">CVSite</a>
+                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">CVSite</a>
                 <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavigation"
                         aria-controls="mainNavigation" aria-expanded="false" aria-label="Toggle navigation">
                     <span class="navbar-toggler-icon"></span>
@@ -27,15 +29,15 @@
                     <ul class="navbar-nav me-auto gap-lg-1">
                         <li class="nav-item">
                             <a class="nav-link @(currentPage == "Home" ? "active" : "")" aria-current="@(currentPage == "Home" ? "page" : null)"
-                               asp-area="" asp-controller="Home" asp-action="Index" asp-route-preview="@demo">Home</a>
+                               asp-area="" asp-controller="Home" asp-action="Index">Home</a>
                         </li>
                         <li class="nav-item">
                             <a class="nav-link @(currentPage == "Projects" ? "active" : "")" aria-current="@(currentPage == "Projects" ? "page" : null)"
-                               asp-area="" asp-controller="Projects" asp-action="Index" asp-route-preview="@demo">Projects</a>
+                               asp-area="" asp-controller="Projects" asp-action="Index">Projects</a>
                         </li>
                         <li class="nav-item">
                             <a class="nav-link @(currentPage == "Search" ? "active" : "")" aria-current="@(currentPage == "Search" ? "page" : null)"
-                               asp-area="" asp-controller="Search" asp-action="Index" asp-route-preview="@demo">Search</a>
+                               asp-area="" asp-controller="Search" asp-action="Index">Search</a>
                         </li>
                     </ul>
                     <partial name="_LoginPartial" />
@@ -44,10 +46,6 @@
         </nav>
     </header>
     <main id="main-content" class="container site-main" role="main">
-        @if (ViewData["SkeletonNotice"] is string notice)
-        {
-            <partial name="_StatusMessage" model="notice" />
-        }
         @if (TempData["OperationStatus"] is string operationStatus)
         {
             <partial name="_StatusMessage" model="operationStatus" />
@@ -59,7 +57,6 @@
     </footer>
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="~/js/site.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

@@ -1,7 +1,11 @@
 @model CVSite.Web.ViewModels.Profile.ProfileDetailsViewModel
-@* G5–G7, VG2: vyn visar den godkända CV-modellen. CanEdit styr ägarens presentation, men tjänsten kontrollerar ägarskap för varje skyddad operation. *@
+@* The view shows the allowed CV details. CanEdit changes what the owner sees. The service checks
+   ownership for every protected action.
+*@
+@* G5–G7, VG2: Vyn visar den godkända CV-modellen. CanEdit styr ägarens presentation, men tjänsten kontrollerar ägarskap för varje skyddad operation. *@
 @{
     var profile = Model.Profile.Profile;
+    // Show initials when there is no profile picture.
     // Enkla initialer gör att profilen har en tydlig fallback när bild saknas.
     var firstInitial = string.IsNullOrWhiteSpace(profile.FirstName) ? "" : profile.FirstName.Trim().Substring(0, 1).ToUpperInvariant();
     var lastInitial = string.IsNullOrWhiteSpace(profile.LastName) ? "" : profile.LastName.Trim().Substring(0, 1).ToUpperInvariant();
@@ -13,10 +17,14 @@
 <div class="page-heading">
     <h1 class="page-title">@pageTitle</h1>
 </div>
-@* KRAV G5 G6 G7 – detaljvyn visar den profil som Business redan godkänt för aktuell besökare. *@
+@* Show the profile that Business already checked for this visitor. *@
+@* G5, G6, G7: Detaljvyn visar den profil som Business redan godkänt för aktuell besökare. *@
 <section class="content-panel mb-4" aria-labelledby="profile-name">
     <div class="profile-header">
-        @* KRAV G4d G5 – Image-action skyddar bildens bytes med samma synlighetskontroll som CV:t. Initialer används om bilden saknas. *@
+        @* The Image action protects the bytes with the same visibility check as the CV. Show
+           initials if there is no picture.
+        *@
+        @* G4d, G5: Image-action skyddar bildens bytes med samma synlighetskontroll som CV:t. Initialer används om bilden saknas. *@
         @if (Model.Profile.HasProfileImage && profile.Id > 0)
         {
             <img class="profile-avatar profile-avatar-lg profile-photo" src="@Url.Action("Image", "Profile", new { id = profile.Id })" alt="Profile picture" />
@@ -31,7 +39,8 @@
             {
                 <span class="badge text-bg-light border">@visibilityText</span>
             }
-            @* KRAV G5 – kontaktuppgifterna kommer från den färdiga DTO:n. Vyn gör ingen separat databasfråga. *@
+            @* Contact details come from the DTO. The view does not query the database. *@
+            @* G5: Kontaktuppgifterna kommer från den färdiga DTO:n. Vyn gör ingen separat databasfråga. *@
             <dl class="contact-list mt-3 mb-0">
                 <div><dt>Email</dt><dd>@(Model.Profile.ContactEmail ?? "Not provided")</dd></div>
                 <div><dt>Phone</dt><dd>@(Model.Profile.PhoneNumber ?? "Not provided")</dd></div>
@@ -42,7 +51,10 @@
         {
             <div class="profile-actions">
                 <a class="btn btn-primary" asp-action="Edit">Edit profile</a>
-                @* KRAV VG7 – endast ägarens presentation har nedladdningsknappen. ExportController härleder också ägaren på servern. *@
+                @* Only the owner sees the download button. ExportController also checks the owner
+                   on the server.
+                *@
+                @* VG7: Endast ägarens presentation har nedladdningsknappen. ExportController härleder också ägaren på servern. *@
                 <form asp-controller="Export" asp-action="ProfileXml" method="get">
                     <button class="btn btn-outline-secondary w-100" type="submit">Export profile as XML</button>
                 </form>
@@ -50,26 +62,22 @@
         }
     </div>
     <div class="d-flex flex-wrap align-items-center gap-3 mt-4">
-        @* KRAV VG2 – VisitorCount hämtas och visas endast på ägarens CV. *@
+        @* VisitorCount is only loaded and shown on the owner's CV. *@
+        @* VG2: VisitorCount hämtas och visas endast på ägarens CV. *@
+        @* Business gives the visit count only to the owner. *@
         @* Business lämnar besöksstatistik endast till ägaren. *@
         @if (Model.CanEdit)
         {
             <span class="text-muted"><strong>Visitor count:</strong> @Model.VisitorCount</span>
         }
-        @if (profile.Id > 0)
-        {
-            <a class="btn btn-outline-primary" asp-controller="Search" asp-action="Similar" asp-route-id="@profile.Id">Find similar person</a>
-        }
-        else
-        {
-            <button class="btn btn-outline-secondary" type="button" disabled>Find similar person</button>
-        }
+        <a class="btn btn-outline-primary" asp-controller="Search" asp-action="Similar" asp-route-id="@profile.Id">Find similar person</a>
     </div>
 </section>
 <div class="row g-4">
     <div class="@(Model.CanEdit ? "col-12" : "col-lg-8")">
         <section class="content-panel mb-4">
-            @* KRAV G4c G5 – visa kompetenser från CV-modellen. *@
+            @* Show skills from the CV model. *@
+            @* G4c, G5: Visa kompetenser från CV-modellen. *@
             <h2>Skills</h2>
             @if (Model.Profile.Skills.Count == 0)
             {
@@ -86,7 +94,8 @@
             }
         </section>
         <section class="content-panel mb-4">
-            @* KRAV G4c G5 – visa utbildningsfält och valfria datum. *@
+            @* Show education details and optional dates. *@
+            @* G4c, G5: Visa utbildningsfält och valfria datum. *@
             <h2>Education</h2>
             @if (Model.Profile.Education.Count == 0)
             {
@@ -106,7 +115,8 @@
             }
         </section>
         <section class="content-panel mb-4">
-            @* KRAV G4c G5 – visa tidigare erfarenheter. *@
+            @* Show previous work experience. *@
+            @* G4c, G5: Visa tidigare erfarenheter. *@
             <h2>Experience</h2>
             @if (Model.Profile.Experiences.Count == 0)
             {
@@ -126,7 +136,8 @@
             }
         </section>
         <section class="content-panel">
-            @* KRAV G5 G7 – visa valda projekt via ProjectMemberships. *@
+            @* Show the selected projects through ProjectMemberships. *@
+            @* G5, G7: Visa valda projekt via ProjectMemberships. *@
             <h2>Projects</h2>
             @if (Model.Profile.Projects.Count == 0)
             {

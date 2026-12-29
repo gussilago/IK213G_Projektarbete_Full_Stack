@@ -1,10 +1,11 @@
 namespace CVSite.Business.DTOs;
 
-// Business: avgränsar de fält XmlSerializer får exportera i VG7. Endast CV-uppgifter och egna skapade projekt finns med; Identitys säkerhetsfält ingår aldrig.
-// KRAV VG7 – DTO:n är XML-filens uttryckliga innehåll. Den innehåller enbart publika CV-egenskaper och skapade projekt.
+// The DTO properties decide exactly what goes in the XML file. We only add fields we want to
+// export. The Identity account is never included.
+// VG7: DTO:ns egenskaper bestämmer exakt vad som hamnar i XML-filen.
+// Teknik: Vi lägger bara de fält som ska exporteras i den här DTO:n. Identity-kontot ingår aldrig.
 public class ProfileExportDto
 {
-    // Endast uttryckligen tillåtna CV-uppgifter och egna skapade projekt ingår i XML-modellen.
     public string FirstName { get; set; } = string.Empty;
     public string LastName { get; set; } = string.Empty;
     public string? Address { get; set; }
@@ -14,6 +15,11 @@ public class ProfileExportDto
     public List<SkillDto> Skills { get; set; } = new();
     public List<EducationDto> Education { get; set; } = new();
     public List<ExperienceDto> Experiences { get; set; } = new();
-    // KRAV VG7 – projekt som personen själv har skapat. Medlemskap kan vara en separat relation och är inte samma urval.
+    public List<ProjectSummaryDto> ParticipatedProjects { get; set; } = new();
+    public ProfileImageDto? ProfileImage { get; set; }
+
+    // We fetch created projects separately because creating and joining a project are two
+    // different relationships.
+    // VG7: Skapade projekt hämtas separat eftersom skaparskap och deltagande är två relationer.
     public List<ProjectSummaryDto> CreatedProjects { get; set; } = new();
 }

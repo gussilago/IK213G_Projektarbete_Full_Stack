@@ -1,11 +1,16 @@
+using System.Buffers.Binary;
 using System.ComponentModel.DataAnnotations;
+using System.Text;
 using CVSite.Business.DTOs;
 using SkiaSharp;
 
 namespace CVSite.Business.Services;
 
-// KRAV G4d – kontrollera bildens storlek, faktiska format och läsbarhet på servern.
-// SkiaSharp är ett NuGet-bibliotek som tolkar bildformaten åt oss.
+// Business: Checks the image size and makes sure the image can be read before saving it.
+// Methods/Teknik: SkiaSharp reads the image formats we allow.
+// Business: Kollar bildens storlek och att innehållet går att läsa innan vi sparar filen.
+// Teknik: SkiaSharp läser de bildformat vi tillåter.
+// G4d: Validerar profilbilder.
 internal static class ProfileImageValidator
 {
     private const int MaxImageSize = 5 * 1024 * 1024;
@@ -14,42 +19,45 @@ internal static class ProfileImageValidator
 
     public static void Validate(ProfileImageDto image)
     {
-        if (image.ImageData.Length == 0 || image.ImageData.Length > MaxImageSize)
+        byte[] bytes = image.ImageData;
+        if (bytes.Length == 0 || bytes.Length > MaxImageSize)
         {
             throw new ValidationException("Choose an image between 1 byte and 5 MB.");
         }
 
-        // KRAV G4d – endast dessa tre innehållstyper är tillåtna.
-        SKEncodedImageFormat expectedFormat;
-        switch (image.ContentType.ToLowerInvariant())
+        // Only these three content types are allowed.
+        // G4d: Endast dessa tre innehållstyper är tillåtna.
+        var format = image.ContentType.ToLowerInvariant() switch
         {
-            case "image/jpeg":
-                expectedFormat = SKEncodedImageFormat.Jpeg;
-                break;
-            case "image/png":
-                expectedFormat = SKEncodedImageFormat.Png;
-                break;
-            case "image/webp":
-                expectedFormat = SKEncodedImageFormat.Webp;
-                break;
-            default:
-                throw new ValidationException(InvalidImageMessage);
-        }
+            "image/jpeg" => SKEncodedImageFormat.Jpeg,
+            "image/png" => SKEncodedImageFormat.Png,
+            "image/webp" => SKEncodedImageFormat.Webp,
+            _ => throw new ValidationException(InvalidImageMessage)
+        };
 
-        // Vissa bildläsare kan avkoda bilddatan trots att slutet av filen saknas. Kontrollera att filen är komplett.
-        if (!HasCompleteFile(image.ImageData, expectedFormat))
+        // Some readers can open a file even if part of it is missing. Check its structure first.
+        // Vissa bildläsare kan läsa en fil även om en del saknas. Kontrollera filens struktur först.
+        bool isComplete = format switch
+        {
+            SKEncodedImageFormat.Jpeg => HasCompleteJpeg(bytes),
+            SKEncodedImageFormat.Png => HasCompletePng(bytes),
+            _ => HasCompleteWebp(bytes)
+        };
+        if (!isComplete)
         {
             throw new ValidationException(InvalidImageMessage);
         }
 
+        // SkiaSharp reads the format from the file itself. It must match the stated type.
         // SkiaSharp identifierar formatet från filens innehåll. Det måste matcha den angivna typen.
-        using var stream = new MemoryStream(image.ImageData, writable: false);
+        using var stream = new MemoryStream(bytes, writable: false);
         using var codec = SKCodec.Create(stream);
-        if (codec == null || codec.EncodedFormat != expectedFormat)
+        if (codec == null || codec.EncodedFormat != format)
         {
             throw new ValidationException(InvalidImageMessage);
         }
 
+        // A small compressed file can hold many pixels. Limit the pixel count before decoding.
         // En liten komprimerad fil kan innehålla många pixlar. Begränsa pixelantalet före avkodning.
         long pixelCount = (long)codec.Info.Width * codec.Info.Height;
         if (codec.Info.Width <= 0 || codec.Info.Height <= 0 || pixelCount > MaxImagePixels)
@@ -57,132 +65,115 @@ internal static class ProfileImageValidator
             throw new ValidationException("Choose an image with at most 16 megapixels.");
         }
 
-        // KRAV G4d – försök läsa bilddatan. Resultatet måste vara lyckat innan originalfilen får sparas.
+        // Try to read the image data. Save the original file only if it can be read.
+        // G4d: Försök läsa bilddatan. Resultatet måste vara lyckat innan originalfilen får sparas.
         if (codec.GetPixels(out _) != SKCodecResult.Success)
         {
             throw new ValidationException(InvalidImageMessage);
         }
     }
 
-    // KRAV G4d – kontrollera att filens avsnitt ryms i filen. SkiaSharp sköter bildformatet och avkodningen.
-    private static bool HasCompleteFile(byte[] bytes, SKEncodedImageFormat format)
+    // Read each block's length and make sure it fits, including padding.
+    // Läs varje blocks längd och kontrollera att det ryms, inklusive utfyllnad.
+    private static bool HasCompleteWebp(byte[] bytes)
     {
-        if (format == SKEncodedImageFormat.Jpeg)
-        {
-            return HasCompleteJpeg(bytes);
-        }
-        if (format == SKEncodedImageFormat.Png)
-        {
-            return HasCompletePng(bytes);
-        }
-
+        // The RIFF header gives the size of the file after the first eight bytes.
         // WebP:s RIFF-header anger antalet bytes i filen efter de första åtta bytesen.
-        if (bytes.Length < 20)
-        {
-            return false;
-        }
-        using var reader = new BinaryReader(new MemoryStream(bytes, writable: false));
-        var stream = reader.BaseStream;
-        stream.Position = 4;
-        if (reader.ReadUInt32() != stream.Length - 8)
+        if (bytes.Length < 20 || BinaryPrimitives.ReadUInt32LittleEndian(bytes.AsSpan(4)) != bytes.Length - 8)
         {
             return false;
         }
 
-        // Kontrollera att alla deklarerade block och deras utfyllnad ligger inom filen.
-        stream.Position = 12;
-        while (stream.Length - stream.Position >= 8)
+        // Each block has four bytes for the name and four for the length.
+        // Varje block har fyra bytes för namnet och fyra för längden.
+        int position = 12;
+        while (bytes.Length - position >= 8)
         {
-            reader.ReadBytes(4); // Hoppa över blocknamnet.
-            long length = reader.ReadUInt32();
-            long nextBlock = stream.Position + length + length % 2;
-            if (nextBlock > stream.Length)
+            long length = BinaryPrimitives.ReadUInt32LittleEndian(bytes.AsSpan(position + 4));
+            long next = position + 8L + length + length % 2;
+            if (next > bytes.Length)
             {
                 return false;
             }
-            stream.Position = nextBlock;
+            position = (int)next;
         }
-        return stream.Position == stream.Length;
+        return position == bytes.Length;
     }
 
+    // Read lengths in the byte order PNG uses. The file must finish with an empty IEND block.
+    // Läs längderna i PNG-formatets byteordning. Filen måste sluta med ett tomt IEND-block.
     private static bool HasCompletePng(byte[] bytes)
     {
-        // Varje PNG-block har en deklarerad längd. IEND ska vara det sista blocket.
         if (bytes.Length < 45)
         {
             return false;
         }
-        using var reader = new BinaryReader(new MemoryStream(bytes, writable: false));
-        var stream = reader.BaseStream;
-        stream.Position = 8; // Hoppa över PNG-signaturen.
-        while (stream.Length - stream.Position >= 12)
+
+        // Skip the signature. Each block adds twelve bytes for length, name and checksum.
+        // Hoppa över signaturen. Varje block har tolv extra bytes för längd, namn och kontrollsumma.
+        int position = 8;
+        while (bytes.Length - position >= 12)
         {
-            long length = ReadBigEndian(reader, 4);
-            string block = System.Text.Encoding.ASCII.GetString(reader.ReadBytes(4));
-            long nextBlock = stream.Position + length + 4; // Fyra bytes för kontrollsumman.
-            if (nextBlock > stream.Length)
+            long length = BinaryPrimitives.ReadUInt32BigEndian(bytes.AsSpan(position));
+            long next = position + 12L + length;
+            if (next > bytes.Length)
             {
                 return false;
             }
-            stream.Position = nextBlock;
-            if (block == "IEND")
+            if (Encoding.ASCII.GetString(bytes, position + 4, 4) == "IEND")
             {
-                return length == 0 && stream.Position == stream.Length;
+                return length == 0 && next == bytes.Length;
             }
+            position = (int)next;
         }
         return false;
     }
 
+    // Check the end marker and the segments before the compressed image starts.
+    // Kontrollera slutmarkeringen och avsnitten före den komprimerade bilden.
     private static bool HasCompleteJpeg(byte[] bytes)
     {
-        // JPEG ska avslutas med en fast markering. Kontrollera segmentens längder före bilddatan.
+        const byte markerStart = 0xff;
+        const byte endOfImage = 0xd9;
+        const byte startOfScan = 0xda;
+
         int end = bytes.Length - 2;
-        if (bytes.Length < 12 || bytes[end] != 255 || bytes[end + 1] != 217)
+        if (bytes.Length < 12 || bytes[end] != markerStart || bytes[end + 1] != endOfImage)
         {
             return false;
         }
-        using var reader = new BinaryReader(new MemoryStream(bytes, writable: false));
-        var stream = reader.BaseStream;
-        stream.Position = 2; // Hoppa över JPEG:s startmarkering.
-        while (stream.Position < stream.Length - 4)
+
+        // Skip the start marker. A segment marker can have extra 0xff bytes before its code.
+        // Hoppa över startmarkeringen. En avsnittsmarkering kan ha extra 0xff-bytes före sin kod.
+        int position = 2;
+        while (position < bytes.Length - 4)
         {
-            if (reader.ReadByte() != 255)
+            if (bytes[position] != markerStart)
             {
                 return false;
             }
-            byte marker = reader.ReadByte();
-            while (marker == 255 && stream.Position < stream.Length)
+            while (position < bytes.Length && bytes[position] == markerStart)
             {
-                marker = reader.ReadByte();
+                position++;
             }
-            if (stream.Length - stream.Position < 2)
+            if (bytes.Length - position < 3)
             {
                 return false;
             }
 
-            long length = ReadBigEndian(reader, 2);
-            long nextSegment = stream.Position + length - 2;
-            if (length < 2 || nextSegment > stream.Length)
+            byte marker = bytes[position];
+            position++;
+            int length = BinaryPrimitives.ReadUInt16BigEndian(bytes.AsSpan(position));
+            if (length < 2 || length > bytes.Length - position)
             {
                 return false;
             }
-            if (marker == 218) // Här börjar den komprimerade bilddatan.
+            position += length;
+            if (marker == startOfScan)
             {
-                return length >= 6 && nextSegment < end;
+                return length >= 6 && position < end;
             }
-            stream.Position = nextSegment;
         }
         return false;
-    }
-
-    // PNG och JPEG lagrar längder med den mest betydande byten först.
-    private static long ReadBigEndian(BinaryReader reader, int byteCount)
-    {
-        long value = 0;
-        for (int i = 0; i < byteCount; i++)
-        {
-            value = value * 256 + reader.ReadByte();
-        }
-        return value;
     }
 }

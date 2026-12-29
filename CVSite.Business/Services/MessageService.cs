@@ -6,9 +6,13 @@ using CVSite.Data.Interfaces;
 
 namespace CVSite.Business.Services;
 
-// KRAV G11 G13 G14 VG4 VG3 – Business kontrollerar aktiva profiler och mottagarens ägarskap innan meddelanden sparas eller visas.
-// TEKNIK async/await – SQL-anrop väntas in asynkront så att webbservern kan hantera andra begäranden under väntan.
-// TEKNIK CancellationToken – MVC kopplar action-metodens token till RequestAborted. Den skickas vidare genom tjänsten till EF för avbrutna HTTP-begäranden.
+// Business: Decides who can send, read and delete messages. It also handles the unread count and
+// checks active accounts.
+// Methods/Teknik: Repository and Unit of Work. We wait for SQL with async and pass on the
+// cancellation signal if the visitor leaves.
+// Business: Bestämmer vem som får skicka, läsa och ta bort meddelanden.
+// Teknik: Repository och Unit of Work. Vi väntar asynkront på SQL och skickar vidare avbrottssignalen om besökaren lämnar sidan.
+// G11, G13, G14, VG4, VG3: Meddelanden, oläst räknare, borttagning och aktiva konton.
 public class MessageService : IMessageService
 {
     private readonly IMessageRepository _messageRepository;
@@ -22,7 +26,9 @@ public class MessageService : IMessageService
         _unitOfWork = unitOfWork;
     }
 
-    // KRAV G11 G6 G7 VG3 – avsändaren hämtas från Identity-ID. Samma synlighetsregel som för CV används för mottagaren.
+    // Looks up the sender by Identity ID. The same visibility rule as the CV applies to the
+    // recipient.
+    // G11, G6, G7, VG3: Avsändaren hämtas från Identity-ID. Samma synlighetsregel som för CV används för mottagaren.
     public async Task SendAsync(SendMessageDto input, string? senderUserId, CancellationToken cancellationToken = default)
     {
         if (input.RecipientProfileId <= 0)
@@ -40,6 +46,8 @@ public class MessageService : IMessageService
                 throw new KeyNotFoundException("The active sender profile could not be found.");
             }
 
+            // The signed-in sender's name and ID come from their profile on the server. The form
+            // does not set them.
             // Inloggad avsändares namn och ID kommer från serverns profil, aldrig från formuläret.
             senderName = $"{senderProfile.FirstName} {senderProfile.LastName}";
         }
@@ -55,7 +63,9 @@ public class MessageService : IMessageService
             throw new KeyNotFoundException("The recipient could not be found.");
         }
 
-        // KRAV G11 – Business validerar även om tjänsten anropas utanför MVC. Nytt meddelande saknar lästid.
+        // Business checks the message even if the service is called outside MVC. A new message has
+        // no read time.
+        // G11: Business validerar även om tjänsten anropas utanför MVC. Nytt meddelande saknar lästid.
         var message = new Message
         {
             RecipientProfileId = recipientProfile.Id,
@@ -65,12 +75,15 @@ public class MessageService : IMessageService
             SentAtUtc = DateTime.UtcNow
         };
 
+        // Methods/Teknik: Repository and Unit of Work. Add tracks the new row. SaveChangesAsync
+        // writes it to the database.
         // TEKNIK Repository och Unit of Work – Add spårar den nya raden och SaveChangesAsync sparar den i databasen.
         _messageRepository.Add(message);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
     }
 
-    // KRAV G13 VG3 – inkorgen tillhör den aktiva mottagarprofilen som identifieras via serverns Identity-ID.
+    // The inbox belongs to the active recipient found using the server's Identity ID.
+    // G13, VG3: Inkorgen tillhör den aktiva mottagarprofilen som identifieras via serverns Identity-ID.
     public async Task<IReadOnlyList<MessageDto>> GetInboxAsync(string userId, CancellationToken cancellationToken = default)
     {
         var recipientProfile = await _profileRepository.GetActiveByUserIdAsync(userId, cancellationToken);
@@ -83,7 +96,9 @@ public class MessageService : IMessageService
         return messages.Select(ToMessageDto).ToList();
     }
 
-    // KRAV VG4 VG3 – hämta bara den begärda posten, kontrollera ägarskap och använd samma visningsregel som i inkorgen.
+    // Gets only the requested message, checks ownership and uses the same display rule as the
+    // inbox.
+    // VG4, VG3: Hämta bara den begärda posten, kontrollera ägarskap och använd samma visningsregel som i inkorgen.
     public async Task<MessageDto?> GetReceivedMessageAsync(string userId, int messageId, CancellationToken cancellationToken = default)
     {
         var message = await GetOwnedMessageAsync(userId, messageId, cancellationToken);
@@ -95,7 +110,9 @@ public class MessageService : IMessageService
         return ToMessageDto(message);
     }
 
-    // KRAV G13 – en läst post behåller sin första lästid. Repositoryt kontrollerar även oläst status i själva SQL-uppdateringen.
+    // A read message keeps its first read time. The repository checks that it is still unread in
+    // the SQL update.
+    // G13: En läst post behåller sin första lästid. Repositoryt kontrollerar även oläst status i själva SQL-uppdateringen.
     public async Task MarkAsReadAsync(string userId, int messageId, CancellationToken cancellationToken = default)
     {
         var message = await GetOwnedMessageAsync(userId, messageId, cancellationToken);
@@ -110,7 +127,8 @@ public class MessageService : IMessageService
         }
     }
 
-    // KRAV G14 VG3 – räkna endast aktuell mottagares olästa meddelanden direkt i databasen.
+    // Counts unread messages for the current recipient in the database.
+    // G14, VG3: Räkna endast aktuell mottagares olästa meddelanden direkt i databasen.
     public async Task<int> CountUnreadAsync(string userId, CancellationToken cancellationToken = default)
     {
         var recipientProfile = await _profileRepository.GetActiveByUserIdAsync(userId, cancellationToken);
@@ -122,7 +140,8 @@ public class MessageService : IMessageService
         return await _messageRepository.CountUnreadAsync(recipientProfile.Id, cancellationToken);
     }
 
-    // KRAV VG4 – ägarskapet kontrolleras på nytt vid borttagning, oberoende av den tidigare bekräftelsesidan.
+    // Checks the owner again when deleting, even after the confirmation page.
+    // VG4: Ägarskapet kontrolleras på nytt vid borttagning, oberoende av den tidigare bekräftelsesidan.
     public async Task DeleteAsync(string userId, int messageId, CancellationToken cancellationToken = default)
     {
         var message = await GetOwnedMessageAsync(userId, messageId, cancellationToken);
@@ -135,7 +154,9 @@ public class MessageService : IMessageService
         await _unitOfWork.SaveChangesAsync(cancellationToken);
     }
 
-    // KRAV G13 VG4 VG3 – en routeparameter är inget behörighetsbevis. Saknade och främmande poster behandlas lika.
+    // An ID in the URL does not give access. Missing messages and messages owned by someone else
+    // are handled the same way.
+    // G13, VG4, VG3: En routeparameter är inget behörighetsbevis. Saknade och främmande poster behandlas lika.
     private async Task<Message?> GetOwnedMessageAsync(string userId, int messageId, CancellationToken cancellationToken)
     {
         if (messageId <= 0)
@@ -158,7 +179,8 @@ public class MessageService : IMessageService
         return message;
     }
 
-    // KRAV VG3 – behåll tidigare meddelanden men dölj en avaktiverad registrerad avsändares identitet i båda vyerna.
+    // Keeps old messages but hides a deactivated registered sender's identity in both views.
+    // VG3: Behåll tidigare meddelanden men dölj en avaktiverad registrerad avsändares identitet i båda vyerna.
     private static MessageDto ToMessageDto(Message message)
     {
         var senderName = message.SenderName;

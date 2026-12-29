@@ -1,6 +1,9 @@
 @model SendMessageInputModel
 
-@* KRAV G11 – det anonyma namnfältet visas endast för anonyma besökare. Inloggad avsändare bestäms på servern. *@
+@* The anonymous name field only shows for anonymous visitors. The server identifies signed-in
+   senders.
+*@
+@* G11: Det anonyma namnfältet visas endast för anonyma besökare. Inloggad avsändare bestäms på servern. *@
 <form asp-controller="Messages" asp-action="Send" method="post">
     <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
     <input asp-for="RecipientProfileId" type="hidden" />

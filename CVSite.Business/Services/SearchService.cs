@@ -5,7 +5,12 @@ using CVSite.Data.Interfaces;
 
 namespace CVSite.Business.Services;
 
-// Business: samordnar sökfrågor och DTO-mappning. ProfileRepository filtrerar i SQL för att skydda synlighet och undvika att läsa hela databasen.
+// Business: Searches by name and skill and picks the best similar profile.
+// Methods/Teknik: LINQ, Repository and DTO. The database filters out profiles the visitor cannot
+// see.
+// Business: Hanterar sökning på namn och kompetenser och väljer bästa profilträffen vid en jämförelse.
+// Teknik: LINQ, Repository och DTO. Databasen filtrerar bort profiler som besökaren inte får se.
+// G6, G12, VG3, VG5, VG6: Sökning, synlighet och liknande profiler.
 public class SearchService : ISearchService
 {
     private readonly IProfileRepository _profileRepository;
@@ -15,20 +20,14 @@ public class SearchService : ISearchService
         _profileRepository = profileRepository;
     }
 
-    public Task<IReadOnlyList<ProfileSummaryDto>> SearchByNameAsync(string name, bool isAuthenticated, CancellationToken cancellationToken = default)
-    {
-        // TODO G12: Trimma och validera namnvärdet. Anropa IProfileRepository.SearchAsync med namn och null för kompetens; mappa synliga profiler till ProfileSummaryDto.
-        return SearchAsync(name, null, isAuthenticated, cancellationToken);
-
-        //throw new NotImplementedException();
-    }
-
     public async Task<IReadOnlyList<ProfileSummaryDto>> SearchAsync(string? name, string? skill, bool isAuthenticated, CancellationToken cancellationToken = default)
     {
-        // TODO VG6: Trimma och normalisera kompetensen, validera båda fält och anropa IProfileRepository.SearchAsync med autentiseringsstatus. Kombinera båda villkor i SQL, mappa resultat till DTO.
+        // Trim the search values here. The database uses both when both are filled in.
+        // G12, VG6: Vi trimmar sökvärdena här. Databasen söker med båda värdena när båda är ifyllda.
         name = string.IsNullOrWhiteSpace(name) ? null : name.Trim();
         skill = string.IsNullOrWhiteSpace(skill) ? null : skill.Trim().ToUpperInvariant();
 
+        // Same limits as in SearchViewModel.
         //samma begränsningar som i SearchViewModel.
         if ((name is null && skill is null) || name?.Length > 200 || skill?.Length > 100)
         {
@@ -41,23 +40,13 @@ public class SearchService : ISearchService
             .Select(ToSummary)
             .ToList();
 
-
-        /*.Select(profile => new ProfileSummaryDto
-          {
-              Id = profile.Id,
-              FirstName = profile.FirstName,
-              LastName = profile.LastName,
-              IsPrivate = profile.IsPrivate
-          })
-          .ToList();*/
-        //throw new NotImplementedException();
     }
 
     public async Task<ProfileSummaryDto?> FindSimilarAsync(int profileId, bool isAuthenticated, CancellationToken cancellationToken = default)
     {
-        // TODO VG5: Anropa GetVisibleWithSkillsByIdAsync för utgångsprofilen; returnera null om den inte är synlig.
-        // Hämta kandidater med GetVisibleWithSkillsAsync(profileId, isAuthenticated). Jämför Skills.NormalizedName och välj relevant överlapp.
-        // Autentiseringsstatus härleds från aktiv serveridentitet. Returnera avgränsad ProfileSummaryDto eller null.
+        // Only compare skills for profiles the visitor can see. The view gets a profile card for
+        // the best match.
+        // VG5: Jämför bara kompetenser för profiler som besökaren får se. Vyn får ett profilkort för bästa träffen.
         var source = await _profileRepository.GetVisibleWithSkillsByIdAsync(profileId, isAuthenticated, cancellationToken);
         if (source is null || source.Skills.Count == 0)
         {
@@ -67,13 +56,14 @@ public class SearchService : ISearchService
         var sourceSkills = source.Skills.Select(skill => skill.NormalizedName).ToHashSet();
         var candidates = await _profileRepository.GetVisibleWithSkillsAsync(profileId, isAuthenticated, cancellationToken);
 
+        // The most shared skills wins. If tied, pick the fewest other skills, then the lowest ID.
         // Flest gemensamma kompetenser vinner. Vid lika väljs den med minst antal övriga, sedan lägst Id.
         var best = candidates
-            .Select(Profile => new
+            .Select(profile => new
             {
-                Profile = Profile,
-                Total = Profile.Skills.Select(skill => skill.NormalizedName).Distinct().Count(),
-                Shared = Profile.Skills.Select(skill => skill.NormalizedName).Distinct().Count(sourceSkills.Contains)
+                Profile = profile,
+                Total = profile.Skills.Select(skill => skill.NormalizedName).Distinct().Count(),
+                Shared = profile.Skills.Select(skill => skill.NormalizedName).Distinct().Count(sourceSkills.Contains)
             })
             .Where(match => match.Shared > 0)
             .OrderByDescending(match => match.Shared)
@@ -82,9 +72,8 @@ public class SearchService : ISearchService
             .FirstOrDefault();
 
         return best is null ? null : ToSummary(best.Profile);
-
-        //throw new NotImplementedException();
     }
+
     private static ProfileSummaryDto ToSummary(Profile profile)
     {
         return new ProfileSummaryDto

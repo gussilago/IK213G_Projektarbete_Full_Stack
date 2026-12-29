@@ -1,165 +1,198 @@
+using System.ComponentModel.DataAnnotations;
+using System.Security.Claims;
 using CVSite.Business.DTOs;
 using CVSite.Business.Interfaces;
 using CVSite.Web.ViewModels.Projects;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using System.ComponentModel.DataAnnotations;
-using System.Security.Claims;
 
 namespace CVSite.Web.Controllers;
 
-// Web: projektkatalog, detaljsida och skyddad editor för G8–G10. IProjectService ska avgöra skaparens rättigheter;
-// GET renderar data, POST validerar och begär ändring via tjänsten.
+// Web: Shows projects and handles the forms to create and edit them. Business checks who can edit
+// each project.
+// Methods/Teknik: MVC, ViewModels and ModelState.
+// Web: Visar projekt och tar emot formulären för att skapa och redigera dem.
+// Teknik: MVC, ViewModels och ModelState. Business kontrollerar vem som får ändra projektet.
+// G8, G9, G10: Skapa, redigera och visa projekt.
 public class ProjectsController : Controller
 {
-    private const string Unavailable = "Project changes are not available yet.";
-    private readonly IWebHostEnvironment _environment;
     private readonly IProjectService _projectService;
 
-    public ProjectsController(IWebHostEnvironment environment, IProjectService projectService)
+    public ProjectsController(IProjectService projectService)
     {
-        _environment = environment;
         _projectService = projectService;
     }
 
     [HttpGet]
-    public async Task<IActionResult> Index(bool preview = false)
+    public async Task<IActionResult> Index(CancellationToken cancellationToken)
     {
-        ProjectListViewModel model = new ProjectListViewModel();
-        model.Projects = (await _projectService.GetProjectsAsync()).ToList();
-
+        var model = new ProjectListViewModel
+        {
+            Projects = (await _projectService.GetProjectsAsync(cancellationToken)).ToList()
+        };
         return View(model);
     }
 
     [HttpGet]
-    public async Task<IActionResult> Details(int? id, bool preview = false)
+    public async Task<IActionResult> Details(int? id, CancellationToken cancellationToken)
     {
-        var model = new ProjectDetailsViewModel();
+        if (id is null or <= 0)
+        {
+            return NotFound();
+        }
 
-        if (id is null) return NotFound();
+        var project = await _projectService.GetDetailsAsync(id.Value, GetCurrentUserId(), cancellationToken);
+        if (project is null)
+        {
+            return NotFound();
+        }
 
-        string? currentUserId = GetCurrentUserID();
-
-        ProjectDetailsDto? dto = await _projectService.GetDetailsAsync(id.Value, currentUserId);
-        if (dto is null) return NotFound();
-
-        model.Project = dto;
-        return View(model);
+        return View(new ProjectDetailsViewModel { Project = project });
     }
 
     [Authorize, HttpGet]
-    public IActionResult Create(bool preview = false)
+    public IActionResult Create()
     {
-        // G8: GET visar tom återanvändbar Editor. Authorize krävs för att skapa ett projekt; POST ska anropa IProjectService.
-        ViewData["Title"] = "Create project";
-        ViewData["FormAction"] = nameof(Create);
-        return View("Editor", new ProjectInputModel());
+        // The same editor creates and edits projects, using different POST addresses.
+        // G8: Samma editor används för att skapa och redigera, med olika POST-adresser.
+        return ShowEditor("Create project", nameof(Create), new ProjectInputModel());
     }
 
     [Authorize, HttpGet]
-    public async Task<IActionResult> Edit(int? id, bool preview = false)
+    public async Task<IActionResult> Edit(int? id, CancellationToken cancellationToken)
     {
-        ViewData["Title"] = "Edit project";
-        ViewData["FormAction"] = nameof(Edit);
- 
-        if (id is null || id <= 0) return NotFound();
+        if (id is null or <= 0)
+        {
+            return NotFound();
+        }
 
-        string? userId = GetCurrentUserID();
-        if (userId is null) return Challenge();
+        var userId = GetCurrentUserId();
+        if (userId is null)
+        {
+            return Challenge();
+        }
 
-        bool isOwner = await _projectService.IsOwnerAsync(id.Value, userId);
+        // Gets the current title and description for editing.
+        //Hämtar nuvarande title och beskrivning för redigering.
+        var details = await _projectService.GetDetailsAsync(id.Value, userId, cancellationToken);
+        if (details is null)
+        {
+            return NotFound();
+        }
 
-        if (!isOwner)
+        // The same project lookup tells us if the active profile owns the project.
+        // G9: Samma projektuppslag visar om den aktiva profilen äger projektet.
+        if (!details.CanEdit)
         {
             return Forbid();
         }
 
-        ProjectInputModel model = new ProjectInputModel { Id = id };
-
-        //Hämtar nuvarande title och beskrivning för redigering.
-        ProjectDetailsDto? dto = await _projectService.GetDetailsAsync(id.Value, userId);
-        if (dto is not null)
+        return ShowEditor("Edit project", nameof(Edit), new ProjectInputModel
         {
-            model.Title = dto.Project.Title;
-            model.Description = dto.Project.Description;
-        }
-
-        return View("Editor", model);
+            Id = details.Project.Id,
+            Title = details.Project.Title,
+            Description = details.Project.Description
+        });
     }
 
     [Authorize, HttpPost]
-    public async Task<IActionResult> Create(ProjectInputModel input)
+    public async Task<IActionResult> Create(ProjectInputModel input, CancellationToken cancellationToken)
     {
         if (!ModelState.IsValid)
         {
-            ViewData["Title"] = "Create project";
-            ViewData["FormAction"] = nameof(Create);
-            return View("Editor", input);
+            return ShowEditor("Create project", nameof(Create), input);
         }
 
-        string? userId = GetCurrentUserID();
-        if (userId is null) return Challenge();
-
-        ProjectInputDto dto = new ProjectInputDto
+        var userId = GetCurrentUserId();
+        if (userId is null)
         {
-            Title = input.Title,
-            Description = input.Description,
-        };
-
-        int id = await _projectService.CreateAsync(userId, dto);
-        if (id == 0)
-        {
-            ModelState.AddModelError("", "Projektet Kunde inte skapas.");
-            ViewData["Title"] = "Create project";
-            ViewData["FormAction"] = nameof(Create);
-            return View("Editor", input);
+            return Challenge();
         }
 
-        return RedirectToAction(nameof(Details), new { id });
-    }
-
-    [Authorize, HttpPost]
-    public async Task<IActionResult> Edit(ProjectInputModel input)
-    {
-        if (!ModelState.IsValid)
+        try
         {
-            ViewData["Title"] = "Edit project";
-            ViewData["FormAction"] = nameof(Edit);
-            return View("Editor", input);
+            var id = await _projectService.CreateAsync(userId, new ProjectInputDto
+            {
+                Title = input.Title,
+                Description = input.Description
+            }, cancellationToken);
+            if (id == 0)
+            {
+                return NotFound();
+            }
+
+            return RedirectToAction(nameof(Details), new { id });
         }
-
-        if (!input.Id.HasValue || input.Id.Value <= 0) return NotFound();
-
-        string? userId = GetCurrentUserID();
-        if (userId is null) return Challenge();
-
-        ProjectInputDto dto = new ProjectInputDto
+        catch (ValidationException exception)
         {
-            Title = input.Title,
-            Description = input.Description
-        };
-
-        try { await _projectService.EditAsync(input.Id.Value, userId, dto); }
-        catch (KeyNotFoundException) { return NotFound(); }
-        catch (UnauthorizedAccessException) { return Forbid(); }
-        catch (ValidationException ex)
-        {
-            ModelState.AddModelError("", ex.Message);
-            ViewData["Title"] = "Edit project";
-            ViewData["FormAction"] = nameof(Edit);
-            return View("Editor", input);
+            ModelState.AddModelError(string.Empty, exception.Message);
         }
         catch (DbUpdateException)
         {
-            ModelState.AddModelError("", "Projektet kunde inte uppdateras.");
-            ViewData["Title"] = "Edit project";
-            ViewData["FormAction"] = nameof(Edit);
-            return View("Editor", input);
+            ModelState.AddModelError(string.Empty, "The project could not be created. Please try again.");
         }
 
-        return RedirectToAction(nameof(Details), new { input.Id });
+        return ShowEditor("Create project", nameof(Create), input);
     }
 
-    private string? GetCurrentUserID() => User.FindFirstValue(ClaimTypes.NameIdentifier);
+    [Authorize, HttpPost]
+    public async Task<IActionResult> Edit(ProjectInputModel input, CancellationToken cancellationToken)
+    {
+        if (input.Id is null or <= 0)
+        {
+            return NotFound();
+        }
+
+        if (!ModelState.IsValid)
+        {
+            return ShowEditor("Edit project", nameof(Edit), input);
+        }
+
+        var userId = GetCurrentUserId();
+        if (userId is null)
+        {
+            return Challenge();
+        }
+
+        try
+        {
+            // Hiding the Edit button is not enough. Business checks the owner again when the form
+            // is sent.
+            // G9: Det räcker inte att gömma Edit-knappen. Business kollar ägaren igen när formuläret skickas.
+            await _projectService.EditAsync(input.Id.Value, userId, new ProjectInputDto
+            {
+                Title = input.Title,
+                Description = input.Description
+            }, cancellationToken);
+            return RedirectToAction(nameof(Details), new { id = input.Id.Value });
+        }
+        catch (KeyNotFoundException)
+        {
+            return NotFound();
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return Forbid();
+        }
+        catch (ValidationException exception)
+        {
+            ModelState.AddModelError(string.Empty, exception.Message);
+        }
+        catch (DbUpdateException)
+        {
+            ModelState.AddModelError(string.Empty, "The project could not be updated. Please try again.");
+        }
+
+        return ShowEditor("Edit project", nameof(Edit), input);
+    }
+
+    private IActionResult ShowEditor(string title, string action, ProjectInputModel input)
+    {
+        ViewData["Title"] = title;
+        ViewData["FormAction"] = action;
+        return View("Editor", input);
+    }
+
+    private string? GetCurrentUserId() => User.FindFirstValue(ClaimTypes.NameIdentifier);
 }

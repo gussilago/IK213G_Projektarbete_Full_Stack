@@ -1,8 +1,10 @@
 @model CVSite.Web.ViewModels.Projects.ProjectListViewModel
-@* G10: katalogen renderar ProjectSummaryDto-objekt. Länken för skapande visas för inloggade; Authorize på action är fortfarande det verkliga åtkomstskyddet. *@
+@* The catalogue shows ProjectSummaryDto items. Signed-in users see the create link. Authorize on
+   the action checks who can use it.
+*@
+@* G10: Katalogen renderar ProjectSummaryDto-objekt. Länken för skapande visas för inloggade; Authorize på action är fortfarande det verkliga åtkomstskyddet. *@
 @{
     ViewData["Title"] = "Projects";
-    var demo = ViewData["IsDemo"] is true ? "true" : null;
 }
 <div class="page-heading d-flex flex-wrap justify-content-between align-items-end gap-3">
     <div>
@@ -11,14 +13,13 @@
     </div>
     @if (User.Identity?.IsAuthenticated == true)
     {
-        <a class="btn btn-primary" asp-action="Create" asp-route-preview="@demo">Create project</a>
+        <a class="btn btn-primary" asp-action="Create">Create project</a>
     }
 </div>
 @if (Model.Projects.Count == 0)
 {
     <div class="empty-state">
         <h2>No projects available</h2>
-        <p>Projects will appear here when the directory is connected.</p>
     </div>
 }
 else

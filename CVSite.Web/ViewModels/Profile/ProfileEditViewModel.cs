@@ -4,9 +4,12 @@ using Microsoft.AspNetCore.Mvc.ModelBinding;
 
 namespace CVSite.Web.ViewModels.Profile;
 
+// Web: Combines the contact form and separate CV and project lists. BindNever keeps the form from
+// setting display fields and lists from the server. Copy only editable personal fields to
+// ProfileEditDto.
 // Web: kombinerar personformuläret (G4b/G6) med separata visningslistor för CV och projekt.
 // BindNever hindrar formuläret från att tilldela serverns visningsfält och samlingar. Mappa endast personfält till ProfileEditDto.
-// KRAV G4b G4c G4d G6 – samma vy presenterar kontaktformulär och egna CV-listor, men endast formulärets redigerbara fält binds.
+// G4b, G4c, G4d, G6: Samma vy presenterar kontaktformulär och egna CV-listor, men endast formulärets redigerbara fält binds.
 public class ProfileEditViewModel
 {
     [BindNever]
@@ -36,6 +39,7 @@ public class ProfileEditViewModel
 
     public bool IsPrivate { get; set; } = true;
 
+    // Show the lists in their own sections. Separate actions change them.
     // Samlingarna visas i egna sektioner och ändras genom separata actions.
     [BindNever]
     public List<SkillDto> Skills { get; set; } = new();

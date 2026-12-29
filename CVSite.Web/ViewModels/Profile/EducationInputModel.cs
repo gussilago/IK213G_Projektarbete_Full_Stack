@@ -2,8 +2,10 @@ using System.ComponentModel.DataAnnotations;
 
 namespace CVSite.Web.ViewModels.Profile;
 
+// Web: Shared form to add or edit education. ID can be null when adding. Data Annotations check
+// each field. IValidatableObject lets us compare the two dates.
 // Web: gemensamt formulär för att lägga till eller redigera utbildning. Id kan vara null vid tillägg. Data Annotations validerar fält och IValidatableObject jämför datumen.
-// KRAV G4c – Data Annotations validerar enskilda fält; IValidatableObject används när två egenskaper behöver jämföras.
+// G4c: Data Annotations validerar enskilda fält; IValidatableObject används när två egenskaper behöver jämföras.
 public class EducationInputModel : IValidatableObject
 {
     [Range(1, int.MaxValue)]
@@ -24,9 +26,13 @@ public class EducationInputModel : IValidatableObject
     [DataType(DataType.Date)]
     public DateTime? EndDate { get; set; }
 
-    // KRAV G4c – datumregeln kan lämna ett ValidationResult som kopplas till EndDate så att Razor visar felet vid rätt fält.
+    // The date check can return a ValidationResult for EndDate so Razor shows the error next to
+    // the right field.
+    // G4c: Datumregeln kan lämna ett ValidationResult som kopplas till EndDate så att Razor visar felet vid rätt fält.
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
+        // Check the end date only if both dates are set. An ongoing or undated entry is allowed.
+        // Show any error by EndDate.
         // Slutdatum kontrolleras bara när båda datum har angetts. Ett pågående eller odaterat CV-fält är tillåtet; felet visas vid EndDate.
         if (StartDate.HasValue && EndDate.HasValue && EndDate.Value < StartDate.Value)
         {

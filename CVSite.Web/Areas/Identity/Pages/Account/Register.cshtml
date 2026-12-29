@@ -1,5 +1,8 @@
 @page
 @model CVSite.Web.Areas.Identity.Pages.Account.RegisterModel
+@* Tag Helpers bind RegisterModel.Input and show errors. PageModel passes allowed fields to
+   Business. Identity handles passwords.
+*@
 @* G3: Tag Helpers binder RegisterModel.Input och visar valideringsfel. PageModel överför tillåtna värden till Business och Identity sköter lösenord. *@
 @{
     ViewData["Title"] = "Register";

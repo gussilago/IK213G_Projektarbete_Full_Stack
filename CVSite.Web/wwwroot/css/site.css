@@ -1,3 +1,4 @@
+/* Shared colours and spacing give Bootstrap components the same look across pages. */
 /* Gemensamma färger och avstånd gör att sidornas Bootstrap-komponenter får samma visuella grund. */
 :root {
     --site-navy: #18243A;
@@ -17,6 +18,9 @@ html {
     font-size: 16px;
 }
 
+/* The page's flex layout keeps the main content between the header and footer, even on short
+   pages.
+*/
 /* Sidans flex-layout placerar huvudinnehållet mellan header och footer även på korta sidor. */
 body {
     min-height: 100vh;
@@ -86,6 +90,7 @@ h3 {
     margin-bottom: 0;
 }
 
+/* Reuse the same card style for content, catalogue entries and empty states. */
 /* Återanvänd samma visuella kort för innehåll, katalog och tomlägen. */
 .content-panel, .directory-card, .empty-state {
     background: var(--site-card);
@@ -147,14 +152,7 @@ h3 {
     margin-bottom: 0;
 }
 
-.skeleton-notice {
-    background: #eaf0fa;
-    border: 1px solid #c9d8ee;
-    color: #233d68;
-    border-radius: .5rem;
-    font-size: .9rem;
-}
-
+/* Show initials without a picture. The profile-photo class crops a picture when there is one. */
 /* Profilens fallback visar initialer, medan profile-photo beskär en faktisk bild. */
 .profile-avatar {
     display: grid;
@@ -275,6 +273,7 @@ h3 {
     padding: 1.75rem;
 }
 
+/* Shared form styling for Bootstrap and MVC validation classes. */
 /* Gemensam formulärpresentation, inklusive Bootstrap och MVC:s valideringsklasser. */
 .form-label, .form-check-label {
     color: var(--site-text);
@@ -363,6 +362,7 @@ h3 {
     border-color: #ebc8ce;
 }
 
+/* Visible focus and a skip link help keyboard users move around the page. */
 /* Tydlig fokusmarkering och skip-link stödjer tangentbordsnavigering. */
 :focus-visible {
     outline: 3px solid #3566C8;
@@ -388,6 +388,18 @@ h3 {
     transform: none;
 }
 
+/*
+Paris found that long project text could make the page too wide on mobile.
+We let project text wrap so it stays inside the page.
+
+Paris upptäckte att lång projekttext kunde göra sidan för bred på mobilen.
+Vi låter projekttexten brytas så att den ryms på sidan.
+*/
+.project-text,
+.membership-option {
+    overflow-wrap: anywhere;
+}
+
 .membership-option {
     padding: 1rem;
     border: 1px solid var(--site-border);
@@ -403,6 +415,7 @@ h3 {
     margin-top: 2.05rem;
 }
 
+/* The model tells us which messages are unread. CSS gives them a visible mark. */
 /* Lässtatus hämtas från modellen; CSS ger olästa meddelanden en visuell markering. */
 .message-unread {
     border-left: 4px solid var(--site-blue);
@@ -438,6 +451,7 @@ h3 {
     min-width: 0;
 }
 
+/* The standard Identity forms share the same card layout. */
 /* Identitys standardformulär delar samma kortlayout. */
 #account, #change-password-form {
     background: #fff;
@@ -446,6 +460,9 @@ h3 {
     border-radius: .65rem;
 }
 
+/* Hide standard messages and email links for services CVSite does not use. Show these controls
+   again if external providers or password reset by email are added.
+*/
 /* Dölj standard-UI:s information och e-postlänkar för tjänster som inte är konfigurerade i CVSite.
    TODO: Om externa providers eller e-poståterställning införs, visa deras kontroller igen. */
 .site-main:has(#account) > h1 {
@@ -492,6 +509,7 @@ h3 {
     color: #fff;
 }
 
+/* Use smaller gaps on smaller screens and allow buttons to use the full width. */
 /* På mindre skärmar minskas avstånd och knappar kan använda hela bredden. */
 @media (max-width: 767.98px) {
     .site-main {

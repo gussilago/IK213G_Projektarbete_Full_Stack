@@ -1,11 +1,14 @@
 @model string
 
+@* Shared view for notices and TempData after POST and redirect. The text prefix picks the
+   Bootstrap colour and accessibility role.
+*@
 @* Gemensam vy för information och TempData-status efter POST/Redirect. Textens prefix väljer Bootstrap-färg och roll för tillgänglighet. *@
 @if (!string.IsNullOrWhiteSpace(Model))
 {
     var isError = Model.StartsWith("Error", StringComparison.OrdinalIgnoreCase);
     var isSuccess = Model.StartsWith("Success:", StringComparison.OrdinalIgnoreCase);
-    var statusClass = "skeleton-notice";
+    var statusClass = "alert-info";
     if (isError)
     {
         statusClass = "alert-danger";

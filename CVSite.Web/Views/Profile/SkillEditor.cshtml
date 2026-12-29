@@ -1,5 +1,8 @@
 @model CVSite.Web.ViewModels.Profile.SkillInputModel
-@* G4c: samma editor används för AddSkill och EditSkill. FormAction sätts av controllern och Id är tomt vid tillägg. *@
+@* AddSkill and EditSkill use the same editor. The controller sets FormAction. Id is empty when
+   adding.
+*@
+@* G4c: Samma editor används för AddSkill och EditSkill. FormAction sätts av controllern och Id är tomt vid tillägg. *@
 @{
     var formAction = ViewData["FormAction"] as string;
 }
@@ -7,9 +10,15 @@
     <h1 class="page-title">@ViewData["Title"]</h1>
 </div>
 <section class="content-panel editor-panel">
-    @* KRAV G4c – samma formulär används för att lägga till eller redigera kompetens. Controllern väljer POST-action och visar serverns valideringsfel. *@
+    @* Use the same form to add or edit skills. The controller picks the POST action and shows
+       server validation errors.
+    *@
+    @* G4c: Samma formulär används för att lägga till eller redigera kompetens. Controllern väljer POST-action och visar serverns valideringsfel. *@
     <form asp-action="@formAction" method="post">
         <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+        @* Methods/Teknik: Model binding sends the hidden ID back on edit. The ID does not prove
+           ownership. Business checks it against the current Identity profile.
+        *@
         @* TEKNIK model binding – dold Id skickas tillbaka vid redigering men är inte ett bevis på ägarskap. Business gör kontrollen mot aktuell Identity-profil. *@
         <input asp-for="Id" type="hidden" />
         <div class="mb-3">

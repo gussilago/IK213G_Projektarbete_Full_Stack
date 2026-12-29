@@ -2,9 +2,11 @@ using System.ComponentModel.DataAnnotations;
 
 namespace CVSite.Data.Entities;
 
+// Data: An education entry belongs to a profile through ProfileId. Both dates are optional, so an
+// entry can have no dates or be in progress. Web and Business check the date range before saving.
 // Data: en utbildningspost för en profil (G4c och G5). ProfileId är den främmande nyckeln.
 // Båda datum är valfria. Web och Business ska kontrollera datumintervallet före sparande.
-// KRAV G4c G5 VG7 – utbildning hör till en profil. Valfria datum gör att odaterad eller pågående utbildning kan lagras.
+// G4c, G5, VG7: Utbildning hör till en profil. Valfria datum gör att odaterad eller pågående utbildning kan lagras.
 public class Education
 {
     public int Id { get; set; }

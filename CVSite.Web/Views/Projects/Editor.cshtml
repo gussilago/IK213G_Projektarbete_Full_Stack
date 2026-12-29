@@ -1,7 +1,9 @@
 @model CVSite.Web.ViewModels.Projects.ProjectInputModel
-@* G8/G9: editorn återanvänds av Create och Edit genom FormAction. Id anger projektet vid redigering men utgör ingen behörighet. TODO: Aktivera Spara efter tjänstens skaparkontroll och sparande. *@
+@* The shared editor posts to Create or Edit. The hidden ID names the project. Business checks the
+   owner on POST.
+*@
+@* G8, G9: Samma editor skickar till Create eller Edit. Det dolda ID:t identifierar projektet och Business kontrollerar ägarskapet vid POST. *@
 @{
-    var demo = ViewData["IsDemo"] is true ? "true" : null;
     var formAction = ViewData["FormAction"] as string;
 }
 <div class="page-heading">
@@ -23,7 +25,7 @@
         </div>
         <div class="form-actions">
             <button class="btn btn-primary" type="submit">Save</button>
-            <a class="btn btn-outline-secondary" asp-action="Index" asp-route-preview="@demo">Cancel</a>
+            <a class="btn btn-outline-secondary" asp-action="Index">Cancel</a>
         </div>
     </form>
 </section>

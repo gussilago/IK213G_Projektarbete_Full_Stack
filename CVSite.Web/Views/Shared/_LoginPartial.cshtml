@@ -1,11 +1,10 @@
 @using Microsoft.AspNetCore.Identity
 @using CVSite.Data.Entities
 @inject SignInManager<ApplicationUser> SignInManager
-@* KRAV G14 – Identity avgör när den gemensamma ViewComponenten visar antalet olästa meddelanden. KRAV G2 – Log out använder skyddad POST eftersom sessionen ändras. *@
-@{
-    var demo = ViewData["IsDemo"] is true ? "true" : null;
-}
-
+@* Identity decides when the shared ViewComponent shows the unread count. Log out uses a protected
+   POST because it changes the session.
+*@
+@* G14: Identity avgör när den gemensamma ViewComponenten visar antalet olästa meddelanden. G2: Log out använder skyddad POST eftersom sessionen ändras. *@
 <ul class="navbar-nav align-items-lg-center gap-lg-1">
     @if (SignInManager.IsSignedIn(User))
     {
@@ -15,7 +14,7 @@
             </a>
         </li>
         <li class="nav-item">
-            <a class="nav-link" asp-area="" asp-controller="Profile" asp-action="Mine" asp-route-preview="@demo">My profile</a>
+            <a class="nav-link" asp-area="" asp-controller="Profile" asp-action="Mine">My profile</a>
         </li>
         <li class="nav-item dropdown">
             <button type="button" class="nav-link dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">Account</button>

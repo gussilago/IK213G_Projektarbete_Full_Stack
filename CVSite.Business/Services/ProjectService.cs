@@ -2,13 +2,16 @@ using CVSite.Business.DTOs;
 using CVSite.Business.Interfaces;
 using CVSite.Data.Entities;
 using CVSite.Data.Interfaces;
-using CVSite.Data.Repositories;
 using System.ComponentModel.DataAnnotations;
 
 namespace CVSite.Business.Services;
 
-// Business: hanterar projektskaparens rättigheter och profilernas deltagande. Projekt- och profilrepositories hämtar entiteter;
-// IUnitOfWork samordnar ändringar och DTO:er returneras efter synlighetskontroll.
+// Business: Handles projects and memberships and checks who can edit.
+// Methods/Teknik: Repository, Dependency Injection and Unit of Work. The controller uses the
+// service without making database queries itself.
+// Business: Hanterar projekt och projektmedlemskap. Här kontrollerar vi också vem som får redigera.
+// Teknik: Repository, Dependency Injection och Unit of Work. Controllern använder tjänsten utan att sköta databasfrågorna själv.
+// G4e, G8, G9, G10: Projekt och medlemskap.
 public class ProjectService : IProjectService
 {
     private readonly IProjectRepository _projectRepository;
@@ -24,7 +27,8 @@ public class ProjectService : IProjectService
 
     public async Task<IReadOnlyList<ProjectSummaryDto>> GetProjectsAsync(CancellationToken cancellationToken = default)
     {
-        // KRAV G10 Web API – mappa projektöversikter. Deltagarlistor hämtas separat vid detaljvisning.
+        // Maps project summaries. Member lists are fetched separately for the details page.
+        // G10, Web API: Mappa projektöversikter. Deltagarlistor hämtas separat vid detaljvisning.
         IReadOnlyList<Project> projects = await _projectRepository.GetAllAsync(cancellationToken);
         IReadOnlyList<ProjectSummaryDto> dtos = projects.Select(p => new ProjectSummaryDto
         {
@@ -70,7 +74,8 @@ public class ProjectService : IProjectService
         return dto;
     }
 
-    // KRAV G1 Web API – samma projektöversikt kan användas av startsidan och API:t.
+    // The home page and API can use the same project summary.
+    // G1, Web API: Samma projektöversikt kan användas av startsidan och API:t.
     public async Task<ProjectSummaryDto?> GetLatestAsync(CancellationToken cancellationToken = default)
     {
         var project = await _projectRepository.GetLatestAsync(cancellationToken);
@@ -111,56 +116,62 @@ public class ProjectService : IProjectService
     public async Task EditAsync(int projectId, string userId, ProjectInputDto input, CancellationToken cancellationToken = default)
     {
         if (projectId <= 0)
-            throw new ArgumentException("ProjectId must be higher than 0.");
+        {
+            throw new ArgumentException("The project ID must be positive.");
+        }
 
         Profile? profile = await _profileRepository.GetActiveByUserIdAsync(userId, cancellationToken);
         if (profile is null)
-            throw new KeyNotFoundException("Couldn't find a profile that matched the active user's id.");
+        {
+            throw new KeyNotFoundException("The active profile could not be found.");
+        }
 
         Project? project = await _projectRepository.GetByIdAsync(projectId, cancellationToken);
         if (project is null)
-            throw new KeyNotFoundException("Couldn't find a project that matched the provided id.");
+        {
+            throw new KeyNotFoundException("The project could not be found.");
+        }
 
         if (profile.Id != project.CreatedByProfileId)
-            throw new UnauthorizedAccessException("Your profile id doesn't match the one belonging to the creator of this project.");
+        {
+            throw new UnauthorizedAccessException("Only the project creator can edit this project.");
+        }
 
-        project.Title = RequiredText(input.Title, 100, "Title");
-        project.Description = RequiredText(input.Description, 2000, "Description");
+        // Check both fields before setting new values on the tracked entity.
+        // G9: Validera båda fälten innan den spårade entiteten får nya värden.
+        var title = RequiredText(input.Title, 100, "Title");
+        var description = RequiredText(input.Description, 2000, "Description");
+        project.Title = title;
+        project.Description = description;
         await _unitOfWork.SaveChangesAsync(cancellationToken);
-    }
-
-    public async Task<bool> IsOwnerAsync(int projectId, string userId, CancellationToken cancellationToken = default)
-    {
-        Profile? profile = await _profileRepository.GetActiveByUserIdAsync(userId);
-        if (profile is null) return false;
-
-        Project? project = await _projectRepository.GetByIdAsync(projectId);
-        if (project is null) return false;
-
-        return project.CreatedByProfileId == profile.Id;
-
     }
 
     public async Task UpdateMembershipsAsync(string userId, IReadOnlyCollection<int> projectIds, CancellationToken cancellationToken = default)
     {
+        // Makes sure the user's profile can be found.
         //Säkerställer att användarens profil kan hittas.
-        Profile? profile = await _profileRepository.GetActiveByUserIdAsync(userId);
+        Profile? profile = await _profileRepository.GetActiveByUserIdAsync(userId, cancellationToken);
         if (profile is null)
-            throw new KeyNotFoundException("Kunde inte hitta någon profil som matchade användar id:t.");
+        {
+            throw new KeyNotFoundException("The active profile could not be found.");
+        }
 
+        // Makes sure all project IDs are positive.
         //Säkerställer att alla projekt ID:n har positiva värden.
         if (projectIds is null || projectIds.Any(x => x <= 0))
         {
-            throw new ValidationException("Alla valda projekt-ID:n måste ha ett positivt värde.");
+            throw new ValidationException("All selected project IDs must be positive.");
         }
 
+        // Makes sure every project ID points to an existing project.
         //Säkerställer att alla projekt ID:n pekar på befintliga projekt.
         IReadOnlyList<Project> projects = await _projectRepository.GetAllAsync(cancellationToken);
         if (projectIds.Any(id => !projects.Any(p => p.Id == id)))
         {
-            throw new ValidationException("Ett eller flera projekt exiterar inte.");
+            throw new ValidationException("One or more selected projects do not exist.");
         }
 
+        // Removes previous memberships.
         //Tar bort tidigare medlemskap.
         List<ProjectMembership> membershipsToRemove = profile.ProjectMemberships
         .Where(m => !projectIds.Contains(m.ProjectId)).ToList();
@@ -169,12 +180,15 @@ public class ProjectService : IProjectService
             _projectRepository.RemoveMembership(membership);
         }
 
+        // Gets the memberships left after removal.
         //Hämtar kvarstående medlemskap efter borttagning.
         List<int> existingProjectIds = profile.ProjectMemberships.Select(m => m.ProjectId).ToList();
 
+        // Stops existing memberships from being added again.
         //Hindrar redan existerande meldemskap från att läggas till igen.
         List<int> idsToAdd = projectIds.Except(existingProjectIds).ToList();
 
+        // Adds new memberships.
         //Lägger till nya meldemskap.
         foreach (int id in idsToAdd)
         {
@@ -188,6 +202,7 @@ public class ProjectService : IProjectService
             _projectRepository.AddMembership(membership);
         }
 
+        // Save the changes.
         //Spara ändringarna.
         await _unitOfWork.SaveChangesAsync(cancellationToken);
     }
