@@ -25,12 +25,6 @@ public class SearchController : Controller
         var model = new SearchViewModel { Name = name, Skill = skill };
         var isValid = TryValidateModel(model);
 
-        if (DevelopmentPreviewData.Prepare(_environment, preview, ViewData, "Search is not connected. No database search is performed."))
-        {
-            model.Results = DevelopmentPreviewData.Profiles();
-            return View(model);
-        }
-
         if (isValid)
         {
             var isAuthenticated = User.Identity?.IsAuthenticated == true;
@@ -48,11 +42,6 @@ public class SearchController : Controller
         // TODO VG5: Validera profil-ID, härled autentisering från servern och anropa ISearchService.FindSimilarAsync. Tjänsten kontrollerar synlighet och matchar en annan relevant profil. Fyll sökvyn med det tillåtna resultatet.
         ViewData["Title"] = "Similar profiles";
         var model = new SearchViewModel();
-        if (DevelopmentPreviewData.Prepare(_environment, preview, ViewData, "Similar-profile matching is not connected yet."))
-        {
-            model.Results = DevelopmentPreviewData.Profiles().Where(profile => profile.Id != id).ToList();
-            return View("Index", model);
-        }
 
         if (id is null or <=0)
         {

@@ -30,13 +30,6 @@ public class HomeController : Controller
 
         model.Profiles = (List<ProfileSummaryDto>)await _homeService.GetPublicProfilesAsync(3);
         model.LatestProject = await _homeService.GetLatestProjectAsync();
-
-        if (DevelopmentPreviewData.Prepare(_environment, preview, ViewData, "Public CVs and projects will appear here when the directory is connected."))
-        {
-            model.Profiles = DevelopmentPreviewData.Profiles();
-            model.LatestProject = DevelopmentPreviewData.Projects()[0];
-        }
-
         return View(model);
     }
 

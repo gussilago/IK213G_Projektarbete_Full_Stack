@@ -2,7 +2,6 @@ using CVSite.Business.DTOs;
 using CVSite.Business.Interfaces;
 using CVSite.Data.Entities;
 using CVSite.Data.Interfaces;
-using CVSite.Data.Repositories;
 using System.ComponentModel.DataAnnotations;
 
 namespace CVSite.Business.Services;
@@ -63,7 +62,8 @@ public class ProjectService : IProjectService
                 Id = m.ProfileId,
                 FirstName = m.Profile.FirstName,
                 LastName = m.Profile.LastName,
-                IsPrivate = m.Profile.IsPrivate
+                IsPrivate = m.Profile.IsPrivate,
+                ImageData = m.Profile.ProfileImage?.ImageData ?? Array.Empty<byte>()
             }).ToList()
         };
 
