@@ -34,7 +34,7 @@
     else
     {
         <div class="row g-3">
-            @foreach (var participant in Model.Project.Participants)
+            @foreach (ProfileSummaryDto participant in Model.Project.Participants)
             {
                 <div class="col-sm-6 col-lg-4"><partial name="_ProfileCard" model="participant" /></div>
             }

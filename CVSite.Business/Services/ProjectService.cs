@@ -67,7 +67,8 @@ public class ProjectService : IProjectService
                 Id = m.ProfileId,
                 FirstName = m.Profile.FirstName,
                 LastName = m.Profile.LastName,
-                IsPrivate = m.Profile.IsPrivate
+                IsPrivate = m.Profile.IsPrivate,
+                ImageData = m.Profile.ProfileImage?.ImageData ?? Array.Empty<byte>()
             }).ToList()
         };
 

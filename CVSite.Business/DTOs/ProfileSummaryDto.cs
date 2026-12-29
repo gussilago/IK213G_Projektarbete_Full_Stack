@@ -10,4 +10,5 @@ public class ProfileSummaryDto
     public string FirstName { get; set; } = string.Empty;
     public string LastName { get; set; } = string.Empty;
     public bool IsPrivate { get; set; }
+    public byte[] ImageData { get; set; } = Array.Empty<byte>();
 }

@@ -1,10 +1,12 @@
 @using Microsoft.AspNetCore.Identity
 @using CVSite.Data.Entities
 @inject SignInManager<ApplicationUser> SignInManager
+
 @* Identity decides when the shared ViewComponent shows the unread count. Log out uses a protected
    POST because it changes the session.
 *@
 @* G14: Identity avgör när den gemensamma ViewComponenten visar antalet olästa meddelanden. G2: Log out använder skyddad POST eftersom sessionen ändras. *@
+
 <ul class="navbar-nav align-items-lg-center gap-lg-1">
     @if (SignInManager.IsSignedIn(User))
     {
@@ -16,7 +18,19 @@
         <li class="nav-item">
             <a class="nav-link" asp-area="" asp-controller="Profile" asp-action="Mine">My profile</a>
         </li>
-        <li class="nav-item dropdown">
+        @* Paris added links for visitors with JavaScript turned off.
+           Paris lade till länkar för besökare med JavaScript avstängt. *@
+        <li class="nav-item">
+            <noscript>
+                <a class="nav-link" asp-area="Identity" asp-page="/Account/Manage/ChangePassword">Change password</a>
+            </noscript>
+        </li>
+        <li class="nav-item">
+            <noscript>
+                <a class="nav-link" asp-area="" asp-controller="Account" asp-action="Deactivate">Deactivate account</a>
+            </noscript>
+        </li>
+        <li class="nav-item dropdown" id="accountDropdownItem">
             <button type="button" class="nav-link dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">Account</button>
             <ul class="dropdown-menu dropdown-menu-lg-end">
                 <li><a class="dropdown-item" asp-area="Identity" asp-page="/Account/Manage/ChangePassword">Change password</a></li>
@@ -39,3 +53,12 @@
         </li>
     }
 </ul>
+
+<script>
+    const accountDropdownItem = document.getElementById("accountDropdownItem");
+    if (accountDropdownItem !== null) {
+        accountDropdownItem.style.display = "block";
+    }
+</script>
+	document.getElementById("accountDropdownItem").style.display = "block";
+</script>
