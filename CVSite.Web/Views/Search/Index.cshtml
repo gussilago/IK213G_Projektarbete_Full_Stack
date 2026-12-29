@@ -1,8 +1,11 @@
 @model CVSite.Web.ViewModels.Search.SearchViewModel
-@* G12/VG5/VG6: GET håller sökvärden i URL:en och visar resultatlistan. Preview behåller endast den syntetiska layouten. TODO: Fyll resultaten via ISearchService efter servervalidering. *@
+@* GET keeps search values in the URL. The view only shows results the service allows the visitor
+   to see.
+*@
+@* G12, VG5, VG6: GET håller sökvärdena i URL:en. Vyn visar bara resultat som tjänsten har godkänt för besökaren. *@
 @{
     ViewData["Title"] ??= "Search profiles";
-    var demo = ViewData["IsDemo"] is true ? "true" : null;
+    var isSimilarSearch = ViewData["IsSimilarSearch"] is true;
 }
 <div class="page-heading">
     <h1 class="page-title">@ViewData["Title"]</h1>
@@ -10,10 +13,6 @@
 </div>
 <section class="content-panel mb-4" aria-label="Profile search form">
     <form asp-action="Index" method="get">
-        @if (demo != null)
-        {
-            <input type="hidden" name="preview" value="true" />
-        }
         <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
         <div class="row g-3 align-items-start">
             <div class="col-md-5">
@@ -30,24 +29,27 @@
                 <button class="btn btn-primary search-submit" type="submit">Search</button>
             </div>
         </div>
-        <div class="mt-3"><a asp-action="Index" asp-route-preview="@demo">Clear search</a></div>
+        <div class="mt-3"><a asp-action="Index">Clear search</a></div>
     </form>
 </section>
 <section>
     <div class="section-heading"><h2>Results</h2></div>
-    @if (Model.Results.Count == 0)
+    @if (!ViewData.ModelState.IsValid)
+    {
+        <p>Check the search fields and try again.</p>
+    }
+    else if (!isSimilarSearch && string.IsNullOrWhiteSpace(Model.Name) && string.IsNullOrWhiteSpace(Model.Skill))
+    {
+        <p>Enter a name or skill to search.</p>
+    }
+    else if (Model.Results.Count == 0)
     {
         <div class="empty-state">
-            <h3>No results to display</h3>
-            <p>Profile searching is not connected yet. Your search terms can be entered and reviewed.</p>
+            <h3>No matching profiles found</h3>
         </div>
     }
     else
     {
-        @if (demo != null)
-        {
-            <p class="text-muted small">Illustrative results. The entered terms have not been used to search the database.</p>
-        }
         <div class="row g-3">
             @foreach (var result in Model.Results)
             {

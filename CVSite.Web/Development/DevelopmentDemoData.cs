@@ -2,7 +2,9 @@ using CVSite.Data.Entities;
 
 namespace CVSite.Web.Development;
 
-// KRAV G2 G3 G4c G5 G6 G8 G10 G11 G13 G14 VG1 VG2 – samlar fiktiva testuppgifter i enkla entiteter.
+// Keeps made-up test data in simple entities. The seeder handles database work and checks. This
+// file only builds the template in memory.
+// G2, G3, G4c, G5, G6, G8, G10, G11, G13, G14, VG1, VG2: Samlar fiktiva testuppgifter i enkla entiteter.
 // Seedern sköter databasoperationer och verifiering. Här skapas bara mallen i minnet.
 internal class DevelopmentDemoData
 {
@@ -21,6 +23,7 @@ internal class DevelopmentDemoData
 
     public static DevelopmentDemoData Create()
     {
+        // Build the three made-up profiles in memory. EF gives them IDs when saving.
         // Bygg de tre fiktiva profilerna i minnet. Inga databas-ID:n antas; EF skapar ID:n när poster sparas.
 
         var alex = CreateProfile("Alex", "Morgan", "alex.morgan@example.test",
@@ -53,6 +56,8 @@ internal class DevelopmentDemoData
         AddExperience(jordan, "Fictional Inventory Lab", "Junior Data Analyst",
             "Automated sample inventory reports using Python.", Date(2025, 8, 4), Date(2026, 7, 10));
 
+        // Projects, messages and visits use the same profile objects. EF links the foreign keys
+        // when it saves.
         // Samma profilobjekt används i projekt, meddelanden och besök. EF kopplar främmande nycklar vid sparande.
         Profile[] profiles = { alex, sam, jordan };
         Project[] projects =
@@ -84,6 +89,7 @@ internal class DevelopmentDemoData
         return new DevelopmentDemoData(profiles, projects, messages, visits);
     }
 
+    // Creates a profile and its skills in memory. params lets us pass any number of skill names.
     // Skapar en profil och dess kompetenser i minnet. Parametern params tillåter ett valfritt antal kompetensnamn.
     private static Profile CreateProfile(string firstName, string lastName, string email,
         string address, string phone, bool isPrivate, params string[] skills)
@@ -99,6 +105,7 @@ internal class DevelopmentDemoData
             CreatedAtUtc = Date(2026, 8, 20)
         };
 
+        // Skills need a display name and a normalized value for searching.
         // Både visningsnamn och normaliserat sökvärde behövs för kompetenserna.
         foreach (var name in skills)
         {
@@ -108,7 +115,8 @@ internal class DevelopmentDemoData
         return profile;
     }
 
-    // KRAV G4c G5 – samma enkla hjälpmetoder skapar utbildningar och erfarenheter med alla obligatoriska fält.
+    // Simple shared methods create education and experience entries with all required fields.
+    // G4c, G5: Samma enkla hjälpmetoder skapar utbildningar och erfarenheter med alla obligatoriska fält.
     private static void AddEducation(Profile profile, string institution, string qualification,
         string description, DateTime startDate, DateTime endDate)
     {
@@ -135,6 +143,8 @@ internal class DevelopmentDemoData
         });
     }
 
+    // The creator and a second profile join as members. Creating the project and joining it are
+    // separate links.
     // Skaparen och en annan profil blir medlemmar. Skaparskapet är en separat relation från deltagandet.
     private static Project CreateProject(string title, string description, DateTime createdAt, Profile creator, Profile participant)
     {
@@ -160,6 +170,8 @@ internal class DevelopmentDemoData
         return project;
     }
 
+    // Create the message with the right sender name. Set a read time only for examples of a read
+    // message.
     // Bygg meddelandet med rätt avsändarnamn och ett läsdatum endast om exemplet ska illustrera ett läst meddelande.
     private static Message CreateMessage(Profile recipient, Profile? sender, string content, DateTime sentAt, bool isRead)
     {
@@ -186,6 +198,7 @@ internal class DevelopmentDemoData
         };
     }
 
+    // Make a few unique, repeatable keys for each made-up profile.
     // Generera ett litet antal unika, reproducerbara nycklar för varje fiktiv profil.
     private static List<ProfileVisit> CreateVisits(Profile profile, int count)
     {
@@ -203,6 +216,7 @@ internal class DevelopmentDemoData
         return visits;
     }
 
+    // Fixed UTC times let us check the same data on different computers and on repeat runs.
     // Fasta UTC-tider gör att samma dataset kan verifieras på olika datorer och vid återkörning.
     private static DateTime Date(int year, int month, int day)
     {

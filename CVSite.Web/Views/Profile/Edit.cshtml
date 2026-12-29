@@ -1,7 +1,11 @@
 @model CVSite.Web.ViewModels.Profile.ProfileEditViewModel
-@* G4: personformuläret och separata CV-sektioner använder samma ProfileEditViewModel. Skickade värden valideras i respektive POST, och Business ändrar endast den egna profilen. *@
+@* The personal form and CV sections use one ProfileEditViewModel. Each POST checks the form data,
+   and Business only changes the owner's own profile.
+*@
+@* G4: Personformuläret och separata CV-sektioner använder samma ProfileEditViewModel. Skickade värden valideras i respektive POST, och Business ändrar endast den egna profilen. *@
 @{
     ViewData["Title"] = "Edit profile";
+    // Show initials when there is no profile picture.
     // Enkla initialer gör att profilen har en tydlig fallback när bild saknas.
     var firstInitial = string.IsNullOrWhiteSpace(Model.FirstName) ? "" : Model.FirstName.Trim().Substring(0, 1).ToUpperInvariant();
     var lastInitial = string.IsNullOrWhiteSpace(Model.LastName) ? "" : Model.LastName.Trim().Substring(0, 1).ToUpperInvariant();
@@ -18,7 +22,10 @@
     <div class="col-lg-7">
         <section class="content-panel h-100">
             <h2>Personal information</h2>
-            @* KRAV G4b – asp-for kopplar inmatningen till ViewModel. asp-validation visar ModelState-fel från servern. *@
+            @* Asp-for links the input to the ViewModel. asp-validation shows ModelState errors
+               from the server.
+            *@
+            @* G4b: Asp-for kopplar inmatningen till ViewModel. asp-validation visar ModelState-fel från servern. *@
             <form asp-action="Edit" method="post">
                 <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
                 <div class="row g-3 mb-3">
@@ -50,7 +57,10 @@
                         <span asp-validation-for="PhoneNumber" class="text-danger"></span>
                     </div>
                 </div>
-                @* KRAV G6 G7 – radioknapparna binder IsPrivate. Business sparar valet och regeln används vid nästa profil- eller bildanrop. *@
+                @* The radio buttons bind IsPrivate. Business saves the choice. The next profile or
+                   image request uses the new value.
+                *@
+                @* G6, G7: Radioknapparna binder IsPrivate. Business sparar valet och regeln används vid nästa profil- eller bildanrop. *@
                 <fieldset class="mb-4">
                     <legend class="form-label">Profile visibility</legend>
                     <div class="form-check">
@@ -71,7 +81,8 @@
     </div>
     <div class="col-lg-5">
         <section class="content-panel mb-4">
-            @* KRAV G4d – visa befintlig profilbild och länka till det separata uppladdningsformuläret. *@
+            @* Show the current profile picture and link to the separate upload form. *@
+            @* G4d: Visa befintlig profilbild och länka till det separata uppladdningsformuläret. *@
             <h2>Profile picture</h2>
             <div class="d-flex align-items-center gap-3 mb-3">
                 @if (Model.HasProfileImage && Model.ProfileId.HasValue)
@@ -87,7 +98,8 @@
             <a class="btn btn-outline-primary" asp-action="EditImage">Upload or replace picture</a>
         </section>
         <section class="content-panel">
-            @* KRAV G4a VG3 – lösenordsändring går genom Identity och avaktivering genom bekräftelsesidan. *@
+            @* Identity handles password changes. The confirmation page handles deactivation. *@
+            @* G4a, VG3: Lösenordsändring går genom Identity och avaktivering genom bekräftelsesidan. *@
             <h2>Account management</h2>
             <div class="d-flex flex-wrap gap-2">
                 <a class="btn btn-outline-primary" asp-area="Identity" asp-page="/Account/Manage/ChangePassword">Change password</a>
@@ -100,7 +112,8 @@
     <div class="col-lg-6">
         <section class="content-panel h-100">
             <div class="section-heading">
-                @* KRAV G4c – visa egna kompetenser med separata tilläggs-, redigerings- och borttagningsactions. *@
+                @* Show the owner's skills with separate actions to add, edit and delete. *@
+                @* G4c: Visa egna kompetenser med separata tilläggs-, redigerings- och borttagningsactions. *@
                 <h2>Skills</h2>
                 <a class="btn btn-outline-primary btn-sm" asp-action="AddSkill">Add skill</a>
             </div>
@@ -114,7 +127,10 @@
                     <span class="fw-semibold">@item.Name</span>
                     <div class="record-actions">
                         <a class="btn btn-outline-secondary btn-sm" asp-action="EditSkill" asp-route-id="@item.Id">Edit</a>
-                        @* KRAV G4c – borttagning kräver POST. Form Tag Helper genererar antiforgery-token och Business kontrollerar att ID:t tillhör ägaren. *@
+                        @* Deleting needs POST. The Form Tag Helper makes the antiforgery token.
+                           Business checks the ID belongs to the owner.
+                        *@
+                        @* G4c: Borttagning kräver POST. Form Tag Helper genererar antiforgery-token och Business kontrollerar att ID:t tillhör ägaren. *@
                         <form asp-action="RemoveSkill" asp-route-id="@item.Id" method="post">
                             <button class="btn btn-outline-danger btn-sm" type="submit">Remove</button>
                         </form>
@@ -126,7 +142,10 @@
     <div class="col-lg-6">
         <section class="content-panel h-100">
             <div class="section-heading">
-                @* KRAV G4c – visa egna utbildningar med separata tilläggs-, redigerings- och borttagningsactions. *@
+                @* Show the owner's education entries with separate actions to add, edit and
+                   delete.
+                *@
+                @* G4c: Visa egna utbildningar med separata tilläggs-, redigerings- och borttagningsactions. *@
                 <h2>Education</h2>
                 <a class="btn btn-outline-primary btn-sm" asp-action="AddEducation">Add education</a>
             </div>
@@ -151,7 +170,8 @@
     <div class="col-lg-6">
         <section class="content-panel h-100">
             <div class="section-heading">
-                @* KRAV G4c – visa egna erfarenheter med separata tilläggs-, redigerings- och borttagningsactions. *@
+                @* Show the owner's work experience with separate actions to add, edit and delete. *@
+                @* G4c: Visa egna erfarenheter med separata tilläggs-, redigerings- och borttagningsactions. *@
                 <h2>Experience</h2>
                 <a class="btn btn-outline-primary btn-sm" asp-action="AddExperience">Add experience</a>
             </div>
@@ -176,7 +196,8 @@
     <div class="col-lg-6">
         <section class="content-panel h-100">
             <div class="section-heading">
-                @* KRAV G5 G7 – visa befintliga medlemskap. Länken till Memberships är för val av projekt enligt G4e. *@
+                @* Show current memberships. The Memberships link lets the owner choose projects. *@
+                @* G5, G7: Visa befintliga medlemskap. Länken till Memberships är för val av projekt enligt G4e. *@
                 <h2>Project memberships</h2>
                 <a class="btn btn-outline-primary btn-sm" asp-action="Memberships">Select projects</a>
             </div>
@@ -187,7 +208,7 @@
             @foreach (var project in Model.Projects)
             {
                 <div class="record-row">
-                    <a asp-controller="Projects" asp-action="Details" asp-route-id="@project.Id">@project.Title</a>
+                    <a class="project-text" asp-controller="Projects" asp-action="Details" asp-route-id="@project.Id">@project.Title</a>
                 </div>
             }
         </section>

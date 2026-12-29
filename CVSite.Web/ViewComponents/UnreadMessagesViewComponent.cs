@@ -5,7 +5,11 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace CVSite.Web.ViewComponents;
 
-// KRAV G14 – ViewComponent återanvänds i den gemensamma navigeringen och hämtar bara den inloggades räknare.
+// Web: Shows the signed-in user's unread message count in the menu.
+// Methods/Teknik: A ViewComponent lets the layout reuse the same count across pages.
+// Web: Visar den inloggade användarens antal olästa meddelanden i menyn.
+// Teknik: En ViewComponent gör att samma räknare kan användas i layouten.
+// G14: Räknaren följer med mellan sidorna.
 public class UnreadMessagesViewComponent : ViewComponent
 {
     private readonly IMessageService _messageService;
@@ -29,6 +33,8 @@ public class UnreadMessagesViewComponent : ViewComponent
         }
 
         int? count = null;
+        // The database might be down when the shared error page is shown. Another query could
+        // cause a second error.
         // Vid gemensam felvy kan databasen vara otillgänglig. En ny fråga skulle kunna orsaka ytterligare fel.
         if (HttpContext.Response.StatusCode < 400 &&
             !(RouteData.Values["controller"]?.ToString() == "Home" && RouteData.Values["action"]?.ToString() == "Error"))
@@ -43,7 +49,9 @@ public class UnreadMessagesViewComponent : ViewComponent
             }
             catch (Exception exception)
             {
-                // KRAV G14 – ett räknarfel ska inte hindra övriga sidan från att visas. Logga feltypen utan privata data.
+                // An error in the count should still let the page load. Log the error type without
+                // private data.
+                // G14: Ett räknarfel ska inte hindra övriga sidan från att visas. Logga feltypen utan privata data.
                 _logger.LogWarning("The unread message count could not be loaded ({ExceptionType}).", exception.GetType().Name);
             }
         }

@@ -1,5 +1,8 @@
 @model CVSite.Web.ViewModels.Profile.ExperienceInputModel
-@* G4c: samma erfarenhetseditor för AddExperience och EditExperience. Business kontrollerar ägare, fält och datumintervall före sparande. *@
+@* AddExperience and EditExperience share the editor. Business checks the owner, fields and dates
+   before saving.
+*@
+@* G4c: Samma erfarenhetseditor för AddExperience och EditExperience. Business kontrollerar ägare, fält och datumintervall före sparande. *@
 @{
     var formAction = ViewData["FormAction"] as string;
 }
@@ -7,9 +10,15 @@
     <h1 class="page-title">@ViewData["Title"]</h1>
 </div>
 <section class="content-panel editor-panel">
-    @* KRAV G4c – samma formulär används för att lägga till eller redigera erfarenhet. Controllern väljer POST-action och visar serverns valideringsfel. *@
+    @* Use the same form to add or edit work experience. The controller picks the POST action and
+       shows server validation errors.
+    *@
+    @* G4c: Samma formulär används för att lägga till eller redigera erfarenhet. Controllern väljer POST-action och visar serverns valideringsfel. *@
     <form asp-action="@formAction" method="post">
         <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+        @* Methods/Teknik: Model binding sends the hidden ID back on edit. The ID does not prove
+           ownership. Business checks it against the current Identity profile.
+        *@
         @* TEKNIK model binding – dold Id skickas tillbaka vid redigering men är inte ett bevis på ägarskap. Business gör kontrollen mot aktuell Identity-profil. *@
         <input asp-for="Id" type="hidden" />
         <div class="mb-3">

@@ -1,3 +1,6 @@
+/* The layout CSS covers shared navigation and the footer. The other components use
+   wwwroot/css/site.css.
+*/
 /* Layoutens egen CSS gäller gemensam navigering och footer. Övriga komponenter formges i wwwroot/css/site.css. */
 .site-header {
     background-color: #18243A;

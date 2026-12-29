@@ -1,5 +1,8 @@
 @model CVSite.Web.ViewModels.Profile.ProfileImageInputModel
-@* G4d: multipart/form-data behövs när formuläret innehåller en fil. Bildmetadata valideras i ViewModel; filens faktiska format, läsbarhet och ägare kontrolleras i Business. *@
+@* The file form needs multipart/form-data. The ViewModel checks file details. Business checks the
+   actual format, whether it can be read, and the owner.
+*@
+@* G4d: Multipart/form-data behövs när formuläret innehåller en fil. Bildmetadata valideras i ViewModel; filens faktiska format, läsbarhet och ägare kontrolleras i Business. *@
 @{
     ViewData["Title"] = "Edit profile picture";
 }
@@ -18,7 +21,10 @@
             <p class="mb-0 text-muted">No picture available.</p>
         }
     </div>
-    @* KRAV G4d – multipart/form-data gör att filens bytes kan överföras. accept är ett valhjälpmedel i webbläsaren; servern kontrollerar filen. *@
+    @* Multipart/form-data lets the browser send the file bytes. accept helps the user pick a file.
+       The server still checks it.
+    *@
+    @* G4d: Multipart/form-data gör att filens bytes kan överföras. accept är ett valhjälpmedel i webbläsaren; servern kontrollerar filen. *@
     <form asp-action="EditImage" method="post" enctype="multipart/form-data">
         <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
         <div class="mb-4">

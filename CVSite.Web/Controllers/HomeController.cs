@@ -1,43 +1,47 @@
 using System.Diagnostics;
 using CVSite.Business.Interfaces;
-using CVSite.Business.Services;
-using CVSite.Business.DTOs;
 using CVSite.Web.Models;
 using CVSite.Web.ViewModels.Home;
 using Microsoft.AspNetCore.Mvc;
 
 namespace CVSite.Web.Controllers;
 
-// Web: hanterar startsidan (G1) och den gemensamma felvyn. Controllern lämnar en ViewModel till Razor;
-// framtida IHomeService tillhandahåller profilurval och senaste projekt.
+// Web: Gets the home page's CV cards and latest project from Business. The home page only shows
+// active public profiles.
+// Methods/Teknik: MVC, ViewModels and Dependency Injection.
+// Web: Hämtar startsidans CV-kort och senaste projekt via Business.
+// Teknik: MVC, ViewModels och Dependency Injection.
+// G1, G6: Startsidan visar bara offentliga, aktiva profiler.
 public class HomeController : Controller
 {
-    private readonly IWebHostEnvironment _environment;
     private readonly IHomeService _homeService;
 
-    public HomeController(IWebHostEnvironment environment, IHomeService homeService)
+    public HomeController(IHomeService homeService)
     {
-        _environment = environment;
         _homeService = homeService;
     }
 
     [HttpGet]
-    public async Task<IActionResult> Index(bool preview = false)
+    public async Task<IActionResult> Index(CancellationToken cancellationToken)
     {
-        // TODO G1: Injicera IHomeService och anropa GetPublicProfilesAsync samt GetLatestProjectAsync; fyll HomeViewModel och returnera vyn. Urvalet ska alltid vara aktivt och offentligt.
-        // När tjänsterna ännu inte är anslutna visas tomma modeller eller uttrycklig Development-förhandsvisning.
-        var model = new HomeViewModel();
-
-        model.Profiles = (List<ProfileSummaryDto>)await _homeService.GetPublicProfilesAsync(3);
-        model.LatestProject = await _homeService.GetLatestProjectAsync();
+        // Ask for the same three public profiles for every visitor.
+        // G1, G6: Samma tre offentliga profiler efterfrågas för alla besökare.
+        var model = new HomeViewModel
+        {
+            Profiles = (await _homeService.GetPublicProfilesAsync(3, cancellationToken)).ToList(),
+            LatestProject = await _homeService.GetLatestProjectAsync(cancellationToken)
+        };
         return View(model);
     }
 
+    // The error page only reads data and must also work after a rejected POST.
     // Felvyn är skrivskyddad och måste även kunna visas efter en avvisad POST.
     [IgnoreAntiforgeryToken]
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
     public IActionResult Error()
     {
+        // Use the right error code and request tracking ID. Show a clear message without exposing
+        // exception details.
         // Välj rätt felstatus och begärans spårnings-ID. Layouten får ett begripligt fel utan att läcka tekniska undantagsdetaljer.
         return View(new ErrorViewModel
         {

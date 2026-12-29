@@ -2,9 +2,12 @@ using System.ComponentModel.DataAnnotations;
 
 namespace CVSite.Data.Entities;
 
+// Data: The CV profile holds personal details, CV links and visibility. ApplicationUser handles
+// sign-in. UserId links them one-to-one. IsPrivate starts as true to keep new profiles off public
+// pages.
 // Data: CV-profilen innehåller personuppgifter medan ApplicationUser sköter inloggningen.
 // UserId kopplar dem en-till-en. IsPrivate är true från början för att nya profiler inte ska visas offentligt.
-// KRAV G4b G4c G4d G5 G6 G7 VG3 – profilens kontaktfält, CV-relationer och synlighet i en egen entitet från Identity-kontot.
+// G4b, G4c, G4d, G5, G6, G7, VG3: Profilens kontaktfält, CV-relationer och synlighet i en egen entitet från Identity-kontot.
 public class Profile
 {
     public int Id { get; set; }
@@ -30,6 +33,9 @@ public class Profile
     public bool IsPrivate { get; set; } = true;
     public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
 
+    // Methods/Teknik: EF links and Lazy Loading. virtual lets EF get the links when we first use
+    // them. For example, profile.Skills gets skills the first time we read it while DbContext is
+    // active.
     // TEKNIK EF-navigationer och lazy loading – virtual gör att EF kan hämta relationerna först när egenskaperna används.
     // Exempel: profile.Skills laddar kompetenserna vid första åtkomsten medan DbContext fortfarande är aktiv.
     public virtual ApplicationUser User { get; set; } = null!;

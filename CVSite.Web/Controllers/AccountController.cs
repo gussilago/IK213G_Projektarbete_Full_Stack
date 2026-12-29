@@ -8,8 +8,11 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CVSite.Web.Controllers;
 
-// Web: bekräftelsesida och utloggning för VG3. Business sparar avaktiveringen, Identity fastställer ägaren.
-// KRAV VG3 – kontots ägare bekräftar avaktivering via Identity, Business och MVC-formuläret.
+// Web: Shows the confirmation and signs the owner out after Business deactivates the account.
+// Methods/Teknik: MVC, Identity and form validation.
+// Web: Visar bekräftelsen och loggar ut användaren när Business har avaktiverat kontot.
+// Teknik: MVC, Identity och formulärvalidering.
+// VG3: Kontots ägare bekräftar avaktiveringen.
 [Authorize]
 public class AccountController : Controller
 {
@@ -27,14 +30,16 @@ public class AccountController : Controller
         _logger = logger;
     }
 
-    // KRAV VG3 – GET visar konsekvenserna och bekräftelseformuläret. Kontoändringen sker först via POST.
+    // GET shows what will happen and the confirmation form. POST makes the change.
+    // VG3: GET visar konsekvenserna och bekräftelseformuläret. Kontoändringen sker först via POST.
     [HttpGet]
     public IActionResult Deactivate()
     {
         return View(new DeactivateAccountViewModel());
     }
 
-    // KRAV VG3 – bekräftelsen valideras på servern. Sparandet måste lyckas innan användaren loggas ut.
+    // The server checks the confirmation. The save must work before signing the user out.
+    // VG3: Bekräftelsen valideras på servern. Sparandet måste lyckas innan användaren loggas ut.
     [HttpPost]
     public async Task<IActionResult> Deactivate(DeactivateAccountViewModel input)
     {
@@ -51,7 +56,8 @@ public class AccountController : Controller
         {
             return NotFound();
         }
-        // KRAV VG3 – visa formuläret igen om Business eller databasen inte kan spara avaktiveringen.
+        // Show the form again if Business or the database cannot save the change.
+        // VG3: Visa formuläret igen om Business eller databasen inte kan spara avaktiveringen.
         catch (InvalidOperationException exception)
         {
             _logger.LogError(exception, "Could not deactivate the account.");
@@ -65,7 +71,9 @@ public class AccountController : Controller
             return View(input);
         }
 
-        // KRAV VG3 – logga ut nuvarande session först efter att avaktiveringen sparats. TempData visar status efter omdirigeringen.
+        // Sign out of the current session after saving the change. TempData shows the status after
+        // the redirect.
+        // VG3: Logga ut nuvarande session först efter att avaktiveringen sparats. TempData visar status efter omdirigeringen.
         await _signInManager.SignOutAsync();
         TempData["OperationStatus"] = "Success: Your account has been deactivated.";
         return RedirectToAction("Index", "Home");

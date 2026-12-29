@@ -7,11 +7,13 @@ using Microsoft.EntityFrameworkCore.Storage;
 
 namespace CVSite.Data;
 
-// Data: länken till SQL Server. IdentityDbContext ärver DbContext och lägger till Identitys tabeller.
-// Varje DbSet används för LINQ-frågor och ändringar av en entitetstyp. En scoped kontext delas av
-// Identity, repositories och IUnitOfWork under samma begäran; kontexten spårar ändringar åt EF.
-// TEKNIK DbContext – EF håller reda på nya, ändrade och borttagna entiteter till SaveChangesAsync. Scoped livstid ger en gemensam kontext per HTTP-begäran.
-// TEKNIK async/await – kontexten används sekventiellt inom begäran. Väntan på SQL kan ske asynkront, men parallella frågor i samma DbContext ska undvikas.
+// Data: Connects the app to SQL Server and sets the tables and links EF Core uses.
+// Methods/Teknik: EF Core, Identity and Unit of Work. One DbContext is shared during a request so
+// changes can be saved together. We use async/await for database calls and run them in order on
+// the same context.
+// Data: Kopplar appen till SQL Server och anger vilka tabeller och relationer EF Core använder.
+// Teknik: EF Core, Identity och Unit of Work. Samma DbContext delas under en begäran så att ändringarna kan sparas tillsammans.
+// Databasanrop kan inväntas med async/await. Vi kör dem i ordning när de använder samma kontext.
 public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IUnitOfWork
 {
     public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) : base(options)
@@ -30,6 +32,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IUnitOfW
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
+        // The base method sets up the standard Identity tables. Our own settings then add the CV
+        // links and indexes.
         // Base-metoden konfigurerar Identitys standardtabeller. De egna konfigurationerna anger sedan CV-relationer och index.
         base.OnModelCreating(builder);
 
@@ -46,6 +50,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IUnitOfW
 
     public Task<IDbContextTransaction> BeginTransactionAsync(CancellationToken cancellationToken = default)
     {
+        // Business uses a transaction when several SaveChanges calls must succeed together, such
+        // as saving an account and profile.
         // Business använder transaktionen när flera SaveChanges måste lyckas tillsammans, t.ex. konto och profil.
         return Database.BeginTransactionAsync(cancellationToken);
     }

@@ -1,7 +1,9 @@
 namespace CVSite.Business.DTOs;
 
+// Business: Passes the experience fields without exposing the EF profile link or foreign key. The
+// editor, CV and export share the work experience, including optional dates.
 // Business: överför en erfarenhets CV-fält utan att exponera EF:s profilnavigation eller främmande nyckel.
-// KRAV G4c G5 VG7 – arbetslivserfarenhet med valfria datum delas mellan editor, CV och export.
+// G4c, G5, VG7: Arbetslivserfarenhet med valfria datum delas mellan editor, CV och export.
 public class ExperienceDto
 {
     public int Id { get; set; }

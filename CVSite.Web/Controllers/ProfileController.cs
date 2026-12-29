@@ -8,29 +8,29 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using System.ComponentModel.DataAnnotations;
-using System.Security.Claims;
 
 namespace CVSite.Web.Controllers;
 
-// Web: tar emot CV-anrop och formulär. Identity fastställer besökaren; Business kontrollerar åtkomst och sparar.
-// KRAV G4b G4c G4d G5 G6 G7 VG1 VG2 VG7 – profil, CV, bild, synlighet, besök och exportlänk.
-// TEKNIK async/await – SQL-anrop och filkopiering innebär väntan på I/O. await låter MVC använda trådar till andra begäranden under väntan.
-// TEKNIK MVC – GET visar data/formulär, POST kontrollerar ModelState och Identity. RedirectToAction efter sparande förhindrar att omladdning skickar formuläret igen.
+// Web: Handles CV pages and forms. Identity tells us who is signed in. Business checks access and
+// saves changes.
+// Methods/Teknik: MVC, ViewModels and Data Annotations. With async/await the server can do other
+// work while waiting for SQL or a file. This covers the profile, CV, image, memberships,
+// visibility, visits and export link.
+// Web: Tar emot CV- och formuläranrop. Identity visar vem som är inloggad, och Business kontrollerar åtkomst och sparar ändringar.
+// Teknik: MVC, ViewModels och Data Annotations. Med async/await kan servern jobba vidare medan den väntar på SQL eller en fil.
+// G4b, G4c, G4d, G4e, G5, G6, G7, VG1, VG2, VG7: Profil, CV, bild, medlemskap, synlighet, besök och exportlänk.
 public class ProfileController : Controller
 {
-    private const string Unavailable = "Profile changes are not available yet.";
     private const string VisitorCookie = "CVSite.Visitor";
-    private readonly IWebHostEnvironment _environment;
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly IProfileService _profileService;
     private readonly IProjectService _projectService;
     private readonly IProfileVisitService _visitService;
     private readonly ILogger<ProfileController> _logger;
 
-    public ProfileController(IWebHostEnvironment environment, UserManager<ApplicationUser> userManager,
+    public ProfileController(UserManager<ApplicationUser> userManager,
         IProfileService profileService, IProjectService projectService, IProfileVisitService visitService, ILogger<ProfileController> logger)
     {
-        _environment = environment;
         _userManager = userManager;
         _profileService = profileService;
         _projectService = projectService;
@@ -38,7 +38,8 @@ public class ProfileController : Controller
         _logger = logger;
     }
 
-    // KRAV G5 G6 G7 VG1 VG2 – CV-visning. Saknade eller otillåtna profiler ger 404 innan besök registreras.
+    // For missing or hidden CVs, return 404 before counting a visit.
+    // G5, G6, G7, VG1, VG2: CV-visning. Saknade eller otillåtna profiler ger 404 innan besök registreras.
     [HttpGet]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<IActionResult> Details(int? id)
@@ -55,7 +56,8 @@ public class ProfileController : Controller
             return NotFound();
         }
 
-        // KRAV VG2 – ägarkontrollen i Business avgör om besöksantal får hämtas och visas.
+        // Business checks the owner before allowing the visit count to be fetched and shown.
+        // VG2: Ägarkontrollen i Business avgör om besöksantal får hämtas och visas.
         var model = new ProfileDetailsViewModel { Profile = profile, CanEdit = profile.IsOwner };
         if (profile.IsOwner)
         {
@@ -63,13 +65,16 @@ public class ProfileController : Controller
         }
         else
         {
-            // KRAV G11 – formuläret får mottagarens ID och den aktiva besökarens namn från samma godkända CV-modell.
+            // The form gets the recipient's ID and the active visitor's name from the same checked
+            // CV model.
+            // G11: Formuläret får mottagarens ID och den aktiva besökarens namn från samma godkända CV-modell.
             model.MessageForm = new SendMessageInputModel
             {
                 RecipientProfileId = profile.Profile.Id,
                 SenderName = profile.MessageSenderName
             };
 
+            // Only record a visit after the service has checked that the profile is visible.
             // Registrera bara besök efter att tjänsten har godkänt profilens synlighet.
             string? anonymousId = null;
             if (userId == null)
@@ -82,7 +87,9 @@ public class ProfileController : Controller
         return View(model);
     }
 
-    // KRAV G5 VG2 VG7 – den inloggades egen CV-sida med besöksantal och möjlighet till export.
+    // The signed-in user's CV shows the visit count and export link. Identity gives us the ID from
+    // the session. A URL parameter cannot change which profile is mine.
+    // G5, VG2, VG7: Den inloggades egen CV-sida med besöksantal och möjlighet till export.
     // Identity-ID hämtas ur sessionen. En routeparameter ska inte kunna välja vilken profil som är 'min'.
     [Authorize, HttpGet]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
@@ -102,7 +109,8 @@ public class ProfileController : Controller
         });
     }
 
-    // KRAV G4b G4c G4d G6 – GET hämtar egna kontaktfält, CV-listor, bildförekomst och synlighetsval.
+    // GET loads the owner's contact fields, CV lists, picture status and visibility choice.
+    // G4b, G4c, G4d, G6: GET hämtar egna kontaktfält, CV-listor, bildförekomst och synlighetsval.
     [Authorize, HttpGet]
     public async Task<IActionResult> Edit()
     {
@@ -125,7 +133,9 @@ public class ProfileController : Controller
         return View(model);
     }
 
-    // KRAV G4b G6 – POST tar emot tillåtna profilfält, kontrollerar Data Annotations via ModelState och sparar genom Business.
+    // POST takes only allowed profile fields, checks Data Annotations through ModelState and saves
+    // through Business.
+    // G4b, G6: POST tar emot tillåtna profilfält, kontrollerar Data Annotations via ModelState och sparar genom Business.
     [Authorize, HttpPost]
     public async Task<IActionResult> Edit(ProfileEditViewModel input)
     {
@@ -133,6 +143,8 @@ public class ProfileController : Controller
         {
             try
             {
+                // Identity tells us who owns the profile. The DTO only has editable fields, so
+                // other profile IDs or sign-in data cannot be overwritten.
                 // Ägaren hämtas från Identity. DTO:n innehåller bara redigerbara fält, så främmande profil-ID eller Identity-uppgifter kan inte skrivas över.
                 await _profileService.UpdateProfileAsync(_userManager.GetUserId(User)!, new ProfileEditDto
                 {
@@ -160,6 +172,7 @@ public class ProfileController : Controller
             }
         }
 
+        // Load the display lists from the server again if validation fails.
         // När valideringen misslyckas måste visningslistorna fyllas på nytt från servern.
         var profile = await GetOwnProfileAsync();
         if (profile == null)
@@ -170,7 +183,8 @@ public class ProfileController : Controller
         return View(input);
     }
 
-    // KRAV G4c – kompetens. GET visar den gemensamma editorvyn med ett tomt formulär.
+    // Skill GET shows the shared editor with an empty form.
+    // G4c: Kompetens. GET visar den gemensamma editorvyn med ett tomt formulär.
     [Authorize, HttpGet]
     public IActionResult AddSkill()
     {
@@ -178,7 +192,8 @@ public class ProfileController : Controller
         return View("SkillEditor", new SkillInputModel());
     }
 
-    // KRAV G4c – kompetens. GET letar endast i den egna kompetenslistan och fyller formuläret med postens befintliga värden.
+    // Skill GET looks only in the user's own skills and fills the form with the saved values.
+    // G4c: Kompetens. GET letar endast i den egna kompetenslistan och fyller formuläret med postens befintliga värden.
     [Authorize, HttpGet]
     public async Task<IActionResult> EditSkill(int? id)
     {
@@ -196,7 +211,8 @@ public class ProfileController : Controller
         });
     }
 
-    // KRAV G4c – kompetens. POST återanvänder sparmetoden i tilläggsläge.
+    // Skill POST reuses the save method to add a skill.
+    // G4c: Kompetens. POST återanvänder sparmetoden i tilläggsläge.
     [Authorize, HttpPost]
     public async Task<IActionResult> AddSkill(SkillInputModel input)
     {
@@ -204,7 +220,8 @@ public class ProfileController : Controller
         return await SaveSkillAsync(input, false);
     }
 
-    // KRAV G4c – kompetens. POST återanvänder sparmetoden i redigeringsläge.
+    // Skill POST reuses the save method to edit a skill.
+    // G4c: Kompetens. POST återanvänder sparmetoden i redigeringsläge.
     [Authorize, HttpPost]
     public async Task<IActionResult> EditSkill(SkillInputModel input)
     {
@@ -212,8 +229,11 @@ public class ProfileController : Controller
         return await SaveSkillAsync(input, true);
     }
 
+    // Add and edit share a form, validation and error handling. Editing a skill needs an ID.
+    // ModelState checks the values before sending a DTO to Business. ValidationException becomes a
+    // form error. Missing or forbidden entries give 404. AddSaveError logs database errors.
     // Tillägg och redigering delar formulär, validering och felhantering.
-    // KRAV G4c – kompetens. Id krävs vid redigering. ModelState validerar indata innan en DTO skickas till Business.
+    // G4c: Kompetens. Id krävs vid redigering. ModelState validerar indata innan en DTO skickas till Business.
     // ValidationException visas som formulärfel. Saknad/obehörig post ger 404 och databasfel loggas via AddSaveError.
     private async Task<IActionResult> SaveSkillAsync(SkillInputModel input, bool isEdit)
     {
@@ -232,6 +252,8 @@ public class ProfileController : Controller
             Name = input.Name
         };
 
+        // Identity identifies the owner. Business checks that the edited entry belongs to that
+        // profile.
         // Identity anger ägaren. Business kontrollerar att en post som redigeras tillhör denna profil.
         var userId = _userManager.GetUserId(User)!;
         try
@@ -265,7 +287,8 @@ public class ProfileController : Controller
         return View("SkillEditor", input);
     }
 
-    // KRAV G4c – kompetens. Borttagning är en skyddad POST. Business verifierar postens ägare före SaveChanges.
+    // A protected POST removes a skill. Business checks the owner before SaveChanges.
+    // G4c: Kompetens. Borttagning är en skyddad POST. Business verifierar postens ägare före SaveChanges.
     [Authorize, HttpPost]
     public async Task<IActionResult> RemoveSkill([Range(1, int.MaxValue)] int id)
     {
@@ -290,7 +313,8 @@ public class ProfileController : Controller
         return RedirectToAction(nameof(Edit));
     }
 
-    // KRAV G4c – utbildning. GET visar den gemensamma editorvyn med ett tomt formulär.
+    // Education GET shows the shared editor with an empty form.
+    // G4c: Utbildning. GET visar den gemensamma editorvyn med ett tomt formulär.
     [Authorize, HttpGet]
     public IActionResult AddEducation()
     {
@@ -298,7 +322,9 @@ public class ProfileController : Controller
         return View("EducationEditor", new EducationInputModel());
     }
 
-    // KRAV G4c – utbildning. GET letar endast i den egna utbildningslistan och fyller formuläret med postens befintliga värden.
+    // Education GET looks only in the user's own education list and fills the form with the saved
+    // values.
+    // G4c: Utbildning. GET letar endast i den egna utbildningslistan och fyller formuläret med postens befintliga värden.
     [Authorize, HttpGet]
     public async Task<IActionResult> EditEducation(int? id)
     {
@@ -320,7 +346,8 @@ public class ProfileController : Controller
         });
     }
 
-    // KRAV G4c – utbildning. POST återanvänder sparmetoden i tilläggsläge.
+    // Education POST reuses the save method to add an entry.
+    // G4c: Utbildning. POST återanvänder sparmetoden i tilläggsläge.
     [Authorize, HttpPost]
     public async Task<IActionResult> AddEducation(EducationInputModel input)
     {
@@ -328,7 +355,8 @@ public class ProfileController : Controller
         return await SaveEducationAsync(input, false);
     }
 
-    // KRAV G4c – utbildning. POST återanvänder sparmetoden i redigeringsläge.
+    // Education POST reuses the save method to edit an entry.
+    // G4c: Utbildning. POST återanvänder sparmetoden i redigeringsläge.
     [Authorize, HttpPost]
     public async Task<IActionResult> EditEducation(EducationInputModel input)
     {
@@ -336,8 +364,11 @@ public class ProfileController : Controller
         return await SaveEducationAsync(input, true);
     }
 
+    // Add and edit share a form, validation and error handling. Editing education needs an ID.
+    // ModelState checks values before sending a DTO to Business. ValidationException becomes a
+    // form error. Missing or forbidden entries give 404. AddSaveError logs database errors.
     // Tillägg och redigering delar formulär, validering och felhantering.
-    // KRAV G4c – utbildning. Id krävs vid redigering. ModelState validerar indata innan en DTO skickas till Business.
+    // G4c: Utbildning. Id krävs vid redigering. ModelState validerar indata innan en DTO skickas till Business.
     // ValidationException visas som formulärfel. Saknad/obehörig post ger 404 och databasfel loggas via AddSaveError.
     private async Task<IActionResult> SaveEducationAsync(EducationInputModel input, bool isEdit)
     {
@@ -360,6 +391,8 @@ public class ProfileController : Controller
             EndDate = input.EndDate
         };
 
+        // Identity identifies the owner. Business checks that the edited entry belongs to that
+        // profile.
         // Identity anger ägaren. Business kontrollerar att en post som redigeras tillhör denna profil.
         var userId = _userManager.GetUserId(User)!;
         try
@@ -393,7 +426,8 @@ public class ProfileController : Controller
         return View("EducationEditor", input);
     }
 
-    // KRAV G4c – utbildning. Borttagning är en skyddad POST. Business verifierar postens ägare före SaveChanges.
+    // A protected POST removes education. Business checks the owner before SaveChanges.
+    // G4c: Utbildning. Borttagning är en skyddad POST. Business verifierar postens ägare före SaveChanges.
     [Authorize, HttpPost]
     public async Task<IActionResult> RemoveEducation([Range(1, int.MaxValue)] int id)
     {
@@ -418,7 +452,8 @@ public class ProfileController : Controller
         return RedirectToAction(nameof(Edit));
     }
 
-    // KRAV G4c – erfarenhet. GET visar den gemensamma editorvyn med ett tomt formulär.
+    // Work experience GET shows the shared editor with an empty form.
+    // G4c: Erfarenhet. GET visar den gemensamma editorvyn med ett tomt formulär.
     [Authorize, HttpGet]
     public IActionResult AddExperience()
     {
@@ -426,7 +461,9 @@ public class ProfileController : Controller
         return View("ExperienceEditor", new ExperienceInputModel());
     }
 
-    // KRAV G4c – erfarenhet. GET letar endast i den egna erfarenhetslistan och fyller formuläret med postens befintliga värden.
+    // Work experience GET looks only in the user's own list and fills the form with the saved
+    // values.
+    // G4c: Erfarenhet. GET letar endast i den egna erfarenhetslistan och fyller formuläret med postens befintliga värden.
     [Authorize, HttpGet]
     public async Task<IActionResult> EditExperience(int? id)
     {
@@ -448,7 +485,8 @@ public class ProfileController : Controller
         });
     }
 
-    // KRAV G4c – erfarenhet. POST återanvänder sparmetoden i tilläggsläge.
+    // Work experience POST reuses the save method to add an entry.
+    // G4c: Erfarenhet. POST återanvänder sparmetoden i tilläggsläge.
     [Authorize, HttpPost]
     public async Task<IActionResult> AddExperience(ExperienceInputModel input)
     {
@@ -456,7 +494,8 @@ public class ProfileController : Controller
         return await SaveExperienceAsync(input, false);
     }
 
-    // KRAV G4c – erfarenhet. POST återanvänder sparmetoden i redigeringsläge.
+    // Work experience POST reuses the save method to edit an entry.
+    // G4c: Erfarenhet. POST återanvänder sparmetoden i redigeringsläge.
     [Authorize, HttpPost]
     public async Task<IActionResult> EditExperience(ExperienceInputModel input)
     {
@@ -464,8 +503,11 @@ public class ProfileController : Controller
         return await SaveExperienceAsync(input, true);
     }
 
+    // Add and edit share a form, validation and error handling. Editing work experience needs an
+    // ID. ModelState checks values before sending a DTO to Business. ValidationException becomes a
+    // form error. Missing or forbidden entries give 404. AddSaveError logs database errors.
     // Tillägg och redigering delar formulär, validering och felhantering.
-    // KRAV G4c – erfarenhet. Id krävs vid redigering. ModelState validerar indata innan en DTO skickas till Business.
+    // G4c: Erfarenhet. Id krävs vid redigering. ModelState validerar indata innan en DTO skickas till Business.
     // ValidationException visas som formulärfel. Saknad/obehörig post ger 404 och databasfel loggas via AddSaveError.
     private async Task<IActionResult> SaveExperienceAsync(ExperienceInputModel input, bool isEdit)
     {
@@ -488,6 +530,8 @@ public class ProfileController : Controller
             EndDate = input.EndDate
         };
 
+        // Identity identifies the owner. Business checks that the edited entry belongs to that
+        // profile.
         // Identity anger ägaren. Business kontrollerar att en post som redigeras tillhör denna profil.
         var userId = _userManager.GetUserId(User)!;
         try
@@ -521,7 +565,8 @@ public class ProfileController : Controller
         return View("ExperienceEditor", input);
     }
 
-    // KRAV G4c – erfarenhet. Borttagning är en skyddad POST. Business verifierar postens ägare före SaveChanges.
+    // A protected POST removes work experience. Business checks the owner before SaveChanges.
+    // G4c: Erfarenhet. Borttagning är en skyddad POST. Business verifierar postens ägare före SaveChanges.
     [Authorize, HttpPost]
     public async Task<IActionResult> RemoveExperience([Range(1, int.MaxValue)] int id)
     {
@@ -546,7 +591,8 @@ public class ProfileController : Controller
         return RedirectToAction(nameof(Edit));
     }
 
-    // KRAV G4d – GET visar uppladdningsformuläret och aktuell bildförekomst från den egna profilen.
+    // GET shows the upload form and whether the owner's profile already has a picture.
+    // G4d: GET visar uppladdningsformuläret och aktuell bildförekomst från den egna profilen.
     [Authorize, HttpGet]
     public async Task<IActionResult> EditImage()
     {
@@ -562,7 +608,9 @@ public class ProfileController : Controller
         });
     }
 
-    // KRAV G4d – POST begränsar hela HTTP-begäran till 6 MB, inklusive formulärmetadata. ViewModel och Business begränsar själva filen till 5 MB.
+    // POST limits the whole HTTP request to 6 MB, including form data. The ViewModel and Business
+    // limit the file to 5 MB.
+    // G4d: POST begränsar hela HTTP-begäran till 6 MB, inklusive formulärmetadata. ViewModel och Business begränsar själva filen till 5 MB.
     [Authorize, HttpPost, RequestSizeLimit(6 * 1024 * 1024)]
     public async Task<IActionResult> EditImage(ProfileImageInputModel input)
     {
@@ -570,6 +618,8 @@ public class ProfileController : Controller
         {
             try
             {
+                // Methods/Teknik: For uploads, MemoryStream holds the file bytes so Business can
+                // check the format and store them in the database.
                 // TEKNIK filuppladdning – MemoryStream samlar den validerade filens bytes så Business kan kontrollera bildformat och lagra den i databasen.
                 using var stream = new MemoryStream();
                 await input.Image.CopyToAsync(stream);
@@ -605,7 +655,9 @@ public class ProfileController : Controller
         return View(input);
     }
 
-    // KRAV G4d G5 G6 G7 VG3 – direkt bild-URL omfattas av samma synlighet som CV:t. NoStore ber klienten att inte lagra bildsvaret i HTTP-cache.
+    // The direct picture URL uses the same visibility rule as the CV. NoStore tells the client to
+    // keep the picture response out of HTTP caches.
+    // G4d, G5, G6, G7, VG3: Direkt bild-URL omfattas av samma synlighet som CV:t. NoStore ber klienten att inte lagra bildsvaret i HTTP-cache.
     [HttpGet]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<IActionResult> Image(int id)
@@ -615,19 +667,25 @@ public class ProfileController : Controller
         {
             return NotFound();
         }
+        // Keep the picture out of the browser cache when the profile becomes private or inactive.
+        // Methods/Teknik: The nosniff HTTP header tells the browser to use the content type set by
+        // the server.
         // Bilden får inte ligga kvar i webbläsarens cache efter att profilen blivit privat eller inaktiv.
         // TEKNIK HTTP – nosniff ber webbläsaren följa den innehållstyp som servern anger.
         Response.Headers["X-Content-Type-Options"] = "nosniff";
         return File(image.ImageData, image.ContentType);
     }
 
-    // KRAV G4b G4c G4d – gemensamt uppslag för edit-actions. Endast serverns användar-ID skickas till tjänsten.
+    // Shared profile lookup for edit actions. The service only gets the user ID from the server.
+    // G4b, G4c, G4d: Gemensamt uppslag för edit-actions. Endast serverns användar-ID skickas till tjänsten.
     private Task<ProfileDetailsDto?> GetOwnProfileAsync()
     {
         return _profileService.GetOwnProfileAsync(_userManager.GetUserId(User)!);
     }
 
-    // KRAV G4b G4c G4d G5 – servern fyller visningsfält och listor på nytt när ett formulär måste visas efter valideringsfel.
+    // The server fills the display fields and lists again when a form needs to be shown after an
+    // error.
+    // G4b, G4c, G4d, G5: Servern fyller visningsfält och listor på nytt när ett formulär måste visas efter valideringsfel.
     private static void PopulateProfileEdit(ProfileEditViewModel model, ProfileDetailsDto profile)
     {
         model.ProfileId = profile.Profile.Id;
@@ -638,13 +696,16 @@ public class ProfileController : Controller
         model.Projects = profile.Projects;
     }
 
-    // KRAV G4c – titeln och formulärets POST-action avgör om samma Razor-editor används för tillägg eller redigering.
+    // The title and POST action let the same Razor editor handle both add and edit.
+    // G4c: Titeln och formulärets POST-action avgör om samma Razor-editor används för tillägg eller redigering.
     private void SetEditor(string title, string formAction)
     {
         ViewData["Title"] = title;
         ViewData["FormAction"] = formAction;
     }
 
+    // Methods/Teknik: For save errors, log the database details on the server and show a short
+    // message in the form.
     // TEKNIK felhantering – logga databasens tekniska detaljer på servern och visa ett kort, användbart fel i formuläret.
     private void AddSaveError(DbUpdateException exception)
     {
@@ -652,7 +713,9 @@ public class ProfileController : Controller
         ModelState.AddModelError(string.Empty, "The changes could not be saved. Check the values and try again.");
     }
 
-    // KRAV VG1 – GUID-cookien ger samma anonyma webbläsare en stabil besöksnyckel utan att behöva spara IP-adress.
+    // The GUID cookie gives the same anonymous browser a stable visit key without storing its IP
+    // address.
+    // VG1: GUID-cookien ger samma anonyma webbläsare en stabil besöksnyckel utan att behöva spara IP-adress.
     private string GetAnonymousVisitorId()
     {
         if (Guid.TryParse(Request.Cookies[VisitorCookie], out var visitorId))
@@ -660,6 +723,8 @@ public class ProfileController : Controller
             return visitorId.ToString("N");
         }
         var id = Guid.NewGuid().ToString("N");
+        // HttpOnly keeps JavaScript from reading the cookie directly. Secure is used with HTTPS.
+        // MaxAge sets how long the browser can be recognized.
         // HttpOnly skyddar mot direkt JavaScript-läsning, Secure används vid HTTPS och MaxAge anger hur länge samma webbläsare kan kännas igen.
         Response.Cookies.Append(VisitorCookie, id, new CookieOptions
         {
@@ -671,61 +736,60 @@ public class ProfileController : Controller
         return id;
     }
 
+    // The server fills the project list and selects projects already on the owner's CV.
+    // G4e: Servern fyller projektalternativen och markerar de projekt som redan finns på ägarens CV.
     [Authorize, HttpGet]
-    public async Task<IActionResult> Memberships(bool preview = false)
+    public async Task<IActionResult> Memberships(CancellationToken cancellationToken)
     {
-        ProjectMembershipViewModel model = new ProjectMembershipViewModel();
-
-        IReadOnlyList<ProjectSummaryDto> allProjects = await _projectService.GetProjectsAsync();
-        
-        foreach (ProjectSummaryDto p in allProjects)
+        var profile = await _profileService.GetOwnProfileAsync(_userManager.GetUserId(User)!, cancellationToken);
+        if (profile is null)
         {
-            model.AvailableProjects.Add(p);
-        }
-        ProfileDetailsDto? profile = await GetOwnProfileAsync();
-        if (profile is null) return NotFound();
-
-        foreach (ProjectSummaryDto p in profile.Projects)
-        {
-            model.SelectedProjectIds.Add(p.Id);
+            return NotFound();
         }
 
-        return View(model);
+        return View(new ProjectMembershipViewModel
+        {
+            AvailableProjects = (await _projectService.GetProjectsAsync(cancellationToken)).ToList(),
+            SelectedProjectIds = profile.Projects.Select(project => project.Id).ToList()
+        });
     }
 
+    // An empty selection removes every membership. Business checks the projects before saving the
+    // changes.
+    // G4e: Ett tomt urval tar bort alla medlemskap. Business kontrollerar projekten innan ändringarna sparas.
     [Authorize, HttpPost]
-    public async Task<IActionResult> Memberships(ProjectMembershipViewModel input)
+    public async Task<IActionResult> Memberships(ProjectMembershipViewModel input, CancellationToken cancellationToken)
     {
-        if (!ModelState.IsValid)
+        if (ModelState.IsValid)
         {
-            input.AvailableProjects = (List<ProjectSummaryDto>) await _projectService.GetProjectsAsync();
-            return View(input);
+            string? userId = _userManager.GetUserId(User);
+            if (userId is null)
+            {
+                return Challenge();
+            }
+
+            try
+            {
+                await _projectService.UpdateMembershipsAsync(userId, input.SelectedProjectIds, cancellationToken);
+                return RedirectToAction(nameof(Edit));
+            }
+            catch (KeyNotFoundException)
+            {
+                return NotFound();
+            }
+            catch (ValidationException exception)
+            {
+                ModelState.AddModelError(string.Empty, exception.Message);
+            }
+            catch (DbUpdateException exception)
+            {
+                AddSaveError(exception);
+            }
         }
 
-        if (input.SelectedProjectIds is null || input.SelectedProjectIds.Any(x => x <= 0))
-        {
-            ModelState.AddModelError("", "Alla valda projekt-ID:n måste ha ett positivt värde!");
-            input.AvailableProjects = (List<ProjectSummaryDto>)await _projectService.GetProjectsAsync();
-            return View(input);
-        }
-
-        string? userId = _userManager.GetUserId(User);
-        if (userId is null) return Challenge();
-
-        try { await _projectService.UpdateMembershipsAsync(userId, input.SelectedProjectIds); }
-        catch (KeyNotFoundException) { return NotFound(); }
-        catch (ValidationException ex) {
-            ModelState.AddModelError("", ex.Message);
-            input.AvailableProjects = (List<ProjectSummaryDto>)await _projectService.GetProjectsAsync();
-            return View(input);
-        }
-        catch (DbUpdateException ex)
-        {
-            AddSaveError(ex);
-            input.AvailableProjects = (List<ProjectSummaryDto>)await _projectService.GetProjectsAsync();
-            return View(input);
-        }
-
-        return RedirectToAction("Edit");
+        // The options come from the server, including when the form is shown again after an error.
+        // G4e: Alternativen kommer från servern även när formuläret visas igen efter ett fel.
+        input.AvailableProjects = (await _projectService.GetProjectsAsync(cancellationToken)).ToList();
+        return View(input);
     }
 }

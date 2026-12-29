@@ -11,8 +11,12 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CVSite.Web.Controllers;
 
-// KRAV G11 G13 G14 VG4 – Authorize skyddar inkorgen. Send är öppen även för anonyma besökare.
-// TEKNIK MVC – ModelState validerar formuläret, Business ansvarar för behörighet och POST/Redirect förhindrar dubbla inskick vid omladdning.
+// Web: Handles the message form and shows the inbox. Business checks the recipient and access.
+// Methods/Teknik: MVC, Identity and ModelState. Redirect after a successful POST so a reload does
+// not send the form again.
+// Web: Tar emot meddelandeformulär och visar inkorgen. Business kontrollerar mottagare och behörighet.
+// Teknik: MVC, Identity och ModelState. Vi omdirigerar efter en lyckad POST så att omladdning inte skickar formuläret igen.
+// G11, G13, VG4: Skicka, läsa och ta bort meddelanden.
 [Authorize]
 public class MessagesController : Controller
 {
@@ -30,7 +34,9 @@ public class MessagesController : Controller
         _logger = logger;
     }
 
-    // KRAV G13 – Identity-ID hämtas från sessionen, så klienten kan inte välja någon annans inkorg.
+    // The Identity ID comes from the signed-in session. The client cannot choose someone else's
+    // inbox.
+    // G13: Identity-ID hämtas från sessionen, så klienten kan inte välja någon annans inkorg.
     [HttpGet]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<IActionResult> Inbox(CancellationToken cancellationToken)
@@ -46,7 +52,9 @@ public class MessagesController : Controller
         }
     }
 
-    // KRAV G11 – formulärmodellen trimmar texten före MVC:s vanliga validering. Business kontrollerar indata igen före sparandet.
+    // The model trims the form text before MVC checks it. Business checks the input again before
+    // saving.
+    // G11: Formulärmodellen trimmar texten före MVC:s vanliga validering. Business kontrollerar indata igen före sparandet.
     [AllowAnonymous, HttpPost]
     public async Task<IActionResult> Send(SendMessageInputModel input, CancellationToken cancellationToken)
     {
@@ -58,7 +66,9 @@ public class MessagesController : Controller
 
         if (senderUserId != null)
         {
-            // KRAV G11 – ignorera anonymt namn och endast det fältets valideringsfel för inloggade.
+            // For signed-in users, ignore the anonymous name and errors for that field only. MVC
+            // can bind it with or without the parameter prefix. Keep all other errors.
+            // G11: Ignorera anonymt namn och endast det fältets valideringsfel för inloggade.
             // MVC kan binda fältet med eller utan parameterns prefix. Övriga modellfel bevaras.
             input.AnonymousSenderName = null;
             ModelState.Remove(nameof(input.AnonymousSenderName));
@@ -103,7 +113,9 @@ public class MessagesController : Controller
             }
         }
 
-        // KRAV G11 G6 G7 VG3 – även vid formulärfel kontrolleras mottagarens synlighet innan formuläret visas igen.
+        // Check that the recipient is visible before showing the form again, even if the form has
+        // errors.
+        // G11, G6, G7, VG3: Även vid formulärfel kontrolleras mottagarens synlighet innan formuläret visas igen.
         var profile = await _profileService.GetDetailsAsync(input.RecipientProfileId, senderUserId, cancellationToken);
         if (profile == null)
         {
@@ -114,7 +126,9 @@ public class MessagesController : Controller
         return View("Send", input);
     }
 
-    // KRAV G13 – POST skyddas av globalt antiforgery-filter. Business verifierar mottagaren före ändringen.
+    // The global antiforgery filter protects POST. Business checks the recipient before making
+    // changes.
+    // G13: POST skyddas av globalt antiforgery-filter. Business verifierar mottagaren före ändringen.
     [HttpPost]
     public async Task<IActionResult> MarkAsRead([Range(1, int.MaxValue)] int id, CancellationToken cancellationToken)
     {
@@ -134,6 +148,7 @@ public class MessagesController : Controller
         }
         catch (DbException exception)
         {
+            // ExecuteUpdateAsync runs SQL directly and can raise a SQL Server database error.
             // ExecuteUpdateAsync utför SQL direkt och kan därför ge ett databasundantag från SQL Server.
             LogSaveError(exception);
             TempData["OperationStatus"] = "Error: The message could not be updated. Please try again.";
@@ -142,7 +157,9 @@ public class MessagesController : Controller
         return RedirectToAction(nameof(Inbox));
     }
 
-    // KRAV VG4 – separat GET visar meddelandet före bekräftelse. Saknad eller främmande post ger samma felrespons.
+    // A separate GET shows the message before confirmation. Missing messages and messages owned by
+    // someone else give the same response.
+    // VG4: Separat GET visar meddelandet före bekräftelse. Saknad eller främmande post ger samma felrespons.
     [HttpGet]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<IActionResult> Delete(int? id, CancellationToken cancellationToken)
@@ -161,7 +178,8 @@ public class MessagesController : Controller
         return View(new DeleteMessageViewModel { MessageId = message.Id, Message = message });
     }
 
-    // KRAV VG4 – POST anropar Business på nytt, oberoende av om bekräftelsevyn tidigare öppnats.
+    // POST calls Business again even if the confirmation page was never opened.
+    // VG4: POST anropar Business på nytt, oberoende av om bekräftelsevyn tidigare öppnats.
     [HttpPost]
     public async Task<IActionResult> Delete([Range(1, int.MaxValue)] int id, CancellationToken cancellationToken)
     {
@@ -188,6 +206,8 @@ public class MessagesController : Controller
         return RedirectToAction(nameof(Inbox));
     }
 
+    // Log the type of error without including message text or personal data from the database
+    // exception.
     // Logga feltypen utan att ta med meddelandeinnehåll eller personuppgifter från databasundantaget.
     private void LogSaveError(Exception exception)
     {

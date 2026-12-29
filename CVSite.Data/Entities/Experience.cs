@@ -2,9 +2,11 @@ using System.ComponentModel.DataAnnotations;
 
 namespace CVSite.Data.Entities;
 
+// Data: One work experience entry in a profile's CV. Each profile can have several. The name and
+// job title are required. Dates can be left open, for example if the job is ongoing.
 // Data: en arbetslivserfarenhet i profilens CV (G4c och G5). Varje profil kan ha flera poster.
 // Datum kan lämnas öppna, exempelvis när arbetet fortfarande pågår.
-// KRAV G4c G5 VG7 – arbetslivserfarenhet hör till en profil med obligatoriska namn- och befattningsfält.
+// G4c, G5, VG7: Arbetslivserfarenhet hör till en profil med obligatoriska namn- och befattningsfält.
 public class Experience
 {
     public int Id { get; set; }

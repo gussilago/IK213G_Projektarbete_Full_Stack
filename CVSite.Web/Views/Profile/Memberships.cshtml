@@ -1,8 +1,10 @@
 @model CVSite.Web.ViewModels.Profile.ProjectMembershipViewModel
-@* G4e: varje checkbox skickar ett projekt-ID i SelectedProjectIds. AvailableProjects fylls av servern och tjänsten måste validera de valda ID:na och ändra enbart den egna profilens medlemskap. *@
+@* Each checkbox sends a project ID in SelectedProjectIds. The server fills AvailableProjects. The
+   service checks the chosen IDs and changes only the owner's memberships.
+*@
+@* G4e: Varje checkbox skickar ett projekt-ID i SelectedProjectIds. AvailableProjects fylls av servern och tjänsten måste validera de valda ID:na och ändra enbart den egna profilens medlemskap. *@
 @{
     ViewData["Title"] = "Project memberships";
-    var demo = ViewData["IsDemo"] is true ? "true" : null;
 }
 <div class="page-heading">
     <h1 class="page-title">Project memberships</h1>
@@ -15,7 +17,7 @@
             <legend class="form-label">Available projects</legend>
             @if (Model.AvailableProjects.Count == 0)
             {
-                <p class="text-muted">No project options are available yet.</p>
+                <p class="text-muted">No projects are available.</p>
             }
             @foreach (var project in Model.AvailableProjects)
             {
@@ -33,7 +35,7 @@
         <span asp-validation-for="SelectedProjectIds" class="text-danger"></span>
         <div class="form-actions">
             <button type="submit" class="btn btn-primary">Save memberships</button>
-            <a class="btn btn-outline-secondary" asp-action="Edit" asp-route-preview="@demo">Cancel</a>
+            <a class="btn btn-outline-secondary" asp-action="Edit">Cancel</a>
         </div>
     </form>
 </section>
